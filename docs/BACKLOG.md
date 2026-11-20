@@ -793,6 +793,7 @@ Objetivo: que el ciudadano vea en la Carpeta Ciudadana Digital quién consultó 
       - `DEN_DEV_NODES` con prefijo.
     - **Resultado en la máquina de desarrollo:** pasa a 200/s (p95 del gateway 13,3 ms). A 500/s la CPU del equipo llega al 100 %, porque el generador comparte la máquina con todo el stack.
     - **Falta:** validar 500/s en el entorno tipo producción del cierre de M6, con el generador en otra máquina.
+  - _Re-run (2026-11-20), in `M6-03.md`:_ on the development machine the gateway now holds 500/s for 2 min (p95 36.2 ms, 0 failed) and 300/s passes in full; over 5 min it spikes (p95 85.1 ms) from shared CPU. OPA per decision: the policy changes since 11-16 (M-13, M-12) cost nothing measurable; the token on OPA's API (B-15) adds ~20 %; inside the gateway OPA spends 3.47 ms (1.7 cores at 500/s) and APISIX 3.08 ms. Sizing: 4 vCPU per gateway node for 500/s with ~20 % headroom, 6 for comfort. **Fixed:** the k6 threshold on dropped iterations was 1 % of one second of calls (2 at 200/s); now 1 % of the sustained phase.
 - [x] **M6-04 — Resiliencia**: con el portal caído, el tráfico sigue; con OPA sin bundle nuevo, se mantiene el último; test documentado.
   - _Notas de implementación:_ `pnpm resilience:test` y resultado en `docs/performance/M6-04.md`.
     - Con el portal caído durante 45 s: las llamadas permitidas y las negadas siguen, cada una como debe.
