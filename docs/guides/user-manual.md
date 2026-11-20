@@ -381,6 +381,8 @@ cat <CLIENT_ID>.csr
 
 ![The certificate is ready, with the Download link](img/user-manual/24-app-certificate-ready.jpg "The certificate's CN is exactly the Client ID.")
 
+**Also download the network's root certificate:** on the same page, **Integration guide → download the network root (den-network-ca.pem)** (or `https://<portal>/files/network-ca`). It is the certificate authority that issues the gateway's certificate; without it the application cannot verify the gateway and the connection fails with a certificate error. Keep it as `den-network-ca.pem` next to the key and the certificate, and configure it as the trusted CA in the program that makes the calls. It is public and the same for every application.
+
 ### 8.4 Request access
 
 In the **Catalogue**:
@@ -430,7 +432,7 @@ Check who asks, with which application, what for, on what legal basis and which 
 
 <!-- roles: consumer -->
 
-**Who:** the consumer entity's developers, from the application's server, in the folder with `<CLIENT_ID>.key` and `<CLIENT_ID>.pem`.
+**Who:** the consumer entity's developers, from the application's server, in the folder with `<CLIENT_ID>.key`, `<CLIENT_ID>.pem` and `den-network-ca.pem`.
 
 1. The request becomes **Active**: lookups can start.
 
@@ -441,18 +443,18 @@ Check who asks, with which application, what for, on what legal basis and which 
 For a first test from the terminal:
 
 ```bash tab="Script (Linux, macOS or Git Bash)"
-./entity-check.sh check portal.example.org gateway.example.org        # reaches the network and keeps its root
+./entity-check.sh check portal.example.org gateway.example.org        # reaches the network (downloads its root if den-network-ca.pem is missing)
 ./entity-check.sh call portal.example.org gateway.example.org <CLIENT_ID> \
   /civil-registry/certificados-afiliacion/v1/afiliados/1000000001 eligibility_check official-123
 ```
 
 ```bash tab="curl (Linux or macOS)"
-curl -fsS https://portal.example.org/api/v1/pki/ca -o network-ca.pem   # the network's root
+curl -fsS https://portal.example.org/api/v1/pki/ca -o den-network-ca.pem   # the root, if you did not download it in 8.3
 read -rs CLIENT_SECRET                                                 # paste it: it stays out of the history
-TOKEN=$(curl -fsS --cacert network-ca.pem --cert <CLIENT_ID>.pem --key <CLIENT_ID>.key \
+TOKEN=$(curl -fsS --cacert den-network-ca.pem --cert <CLIENT_ID>.pem --key <CLIENT_ID>.key \
   -u "<CLIENT_ID>:$CLIENT_SECRET" -d grant_type=client_credentials \
   https://gateway.example.org/oauth/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
-curl -sS --cacert network-ca.pem --cert <CLIENT_ID>.pem --key <CLIENT_ID>.key \
+curl -sS --cacert den-network-ca.pem --cert <CLIENT_ID>.pem --key <CLIENT_ID>.key \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-DEN-Purpose: eligibility_check" \
   -H "X-DEN-End-User: official-123" \

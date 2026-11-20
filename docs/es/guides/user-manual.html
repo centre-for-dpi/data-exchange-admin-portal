@@ -960,6 +960,7 @@ cat &lt;CLIENT_ID&gt;.csr</code></pre></div>
 </div>
 <figcaption>El CN del certificado es exactamente el Client ID.</figcaption>
 </figure>
+<p><b>Descarga también el certificado raíz de la red:</b> en la misma página, <b>Guía de integración → descargar la raíz de la red (den-network-ca.pem)</b> (o <code>https://&lt;portal&gt;/files/network-ca</code>). Es la autoridad de certificación que emite el certificado del gateway; sin ella la aplicación no puede comprobar el gateway y la conexión falla con un error de certificado. Guárdalo como <code>den-network-ca.pem</code> junto a la clave y el certificado, y configúralo como CA de confianza en el programa que haga las llamadas. Es público e igual para todas las aplicaciones.</p>
 <h3 id="8-4-pedir-acceso">8.4 Pedir acceso <button class="copy-link" type="button" data-copy-link="#8-4-pedir-acceso" aria-label="Copiar el enlace a 8.4 Pedir acceso">#</button></h3>
 <p>En el <b>Catálogo</b>:</p>
 <ol class="steps">
@@ -1042,7 +1043,7 @@ cat &lt;CLIENT_ID&gt;.csr</code></pre></div>
 <h2><span class="num">10</span>La primera consulta <button class="copy-link" type="button" data-copy-link="#10-la-primera-consulta" aria-label="Copiar el enlace a 10. La primera consulta">#</button></h2>
 <span class="role-chips"><span class="role-chip role-consumer">Entidad consumidora</span></span><label class="done"><input type="checkbox" data-done="10-la-primera-consulta" aria-label="Hecho: 10. La primera consulta"> Hecho</label>
 </div>
-<p><b>Quién:</b> desarrollo de la entidad consumidora, desde el servidor de la aplicación, en la carpeta con <code>&lt;CLIENT_ID&gt;.key</code> y <code>&lt;CLIENT_ID&gt;.pem</code>.</p>
+<p><b>Quién:</b> desarrollo de la entidad consumidora, desde el servidor de la aplicación, en la carpeta con <code>&lt;CLIENT_ID&gt;.key</code>, <code>&lt;CLIENT_ID&gt;.pem</code> y <code>den-network-ca.pem</code>.</p>
 <ol class="steps">
 <li id="10-la-primera-consulta-1-1"><span>La solicitud pasa a <b>Activa</b>: ya se puede consultar.</span></li>
 </ol>
@@ -1057,15 +1058,15 @@ cat &lt;CLIENT_ID&gt;.csr</code></pre></div>
 <p>Para una primera prueba desde la terminal:</p>
 <div class="tabs" data-tabs>
 <div role="tablist"><button role="tab" type="button" id="tabs-1-tab-0" aria-controls="tabs-1-panel-0" aria-selected="true" tabindex="0" data-label="Script (Linux, macOS o Git Bash)">Script (Linux, macOS o Git Bash)</button><button role="tab" type="button" id="tabs-1-tab-1" aria-controls="tabs-1-panel-1" aria-selected="false" tabindex="-1" data-label="curl (Linux o macOS)">curl (Linux o macOS)</button></div>
-<div role="tabpanel" id="tabs-1-panel-0" aria-labelledby="tabs-1-tab-0"><div class="code"><button class="copy" type="button">Copiar</button><pre tabindex="0"><code>./entity-check.sh check portal.example.org gateway.example.org        # llega a la red y guarda su raíz
+<div role="tabpanel" id="tabs-1-panel-0" aria-labelledby="tabs-1-tab-0"><div class="code"><button class="copy" type="button">Copiar</button><pre tabindex="0"><code>./entity-check.sh check portal.example.org gateway.example.org        # llega a la red (descarga su raíz si falta den-network-ca.pem)
 ./entity-check.sh call portal.example.org gateway.example.org &lt;CLIENT_ID&gt; \
   /civil-registry/certificados-afiliacion/v1/afiliados/1000000001 eligibility_check funcionario-123</code></pre></div></div>
-<div role="tabpanel" id="tabs-1-panel-1" aria-labelledby="tabs-1-tab-1" hidden><div class="code"><button class="copy" type="button">Copiar</button><pre tabindex="0"><code>curl -fsS https://portal.example.org/api/v1/pki/ca -o red-ca.pem      # la raíz de la red
+<div role="tabpanel" id="tabs-1-panel-1" aria-labelledby="tabs-1-tab-1" hidden><div class="code"><button class="copy" type="button">Copiar</button><pre tabindex="0"><code>curl -fsS https://portal.example.org/api/v1/pki/ca -o den-network-ca.pem   # la raíz, si no la descargaste en 8.3
 read -rs CLIENT_SECRET                                                 # pégalo: no queda en el historial
-TOKEN=$(curl -fsS --cacert red-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
+TOKEN=$(curl -fsS --cacert den-network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
   -u "&lt;CLIENT_ID&gt;:$CLIENT_SECRET" -d grant_type=client_credentials \
   https://gateway.example.org/oauth/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
-curl -sS --cacert red-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
+curl -sS --cacert den-network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-DEN-Purpose: eligibility_check" \
   -H "X-DEN-End-User: funcionario-123" \

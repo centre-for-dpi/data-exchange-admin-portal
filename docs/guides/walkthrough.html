@@ -584,6 +584,7 @@ sudo docker compose restart den-node</code></pre></div></div></span></li>
 cat &lt;CLIENT_ID&gt;.csr</code></pre></div>
 <p>Commands and script do the same: the key is readable only by its owner, an existing key is never overwritten and, if OpenSSL fails, nothing half-made is left. Before pasting, the last line must show <code>subject=CN=&lt;CLIENT_ID&gt;</code> (OpenSSL 3.0 writes <code>CN = &lt;CLIENT_ID&gt;</code>): the <code>CN</code> must be <b>exactly</b> the Client ID. With a copy of <code>entity-check.sh</code> from before 18 November, <code>csr</code> rejected every CSR on Debian 12 and Ubuntu (OpenSSL 3.0): download the one on the page.</p>
 <p>In the application, <b>Client certificate (mTLS)</b>: paste the whole CSR (from <code>-----BEGIN CERTIFICATE REQUEST-----</code> to <code>-----END CERTIFICATE REQUEST-----</code>) <b>→ Request certificate → Download</b>. It downloads as <code>&lt;CLIENT_ID&gt;.pem</code>: keep it with that name next to the key.</p>
+<p><b>Also download the network's root certificate.</b> On the same application page, <b>Integration guide → download the network root (den-network-ca.pem)</b> (or <code>https://&lt;portal&gt;/files/network-ca</code>). It is the certificate authority that issues the gateway's certificate: without it the application cannot verify that it is talking to the network's gateway, and the connection fails with a certificate error. Keep it as <code>den-network-ca.pem</code> in the same folder as the key and the certificate. It is public and the same for every application; configure it as the trusted CA in whatever program makes the calls.</p>
 <h3>8.4 Request access</h3>
 <p><b>Catalogue →</b> the API <b>→ Request access:</b></p>
 <div class="tablewrap"><table class="t"><thead><tr><th>Field</th><th>What to enter</th></tr></thead><tbody>
@@ -605,19 +606,19 @@ cat &lt;CLIENT_ID&gt;.csr</code></pre></div>
 
     <section id="10-the-first-lookup">
       <h2><span class="num">10</span>The first lookup</h2>
-<p>From the application's server, in the folder with <code>&lt;CLIENT_ID&gt;.key</code> and <code>&lt;CLIENT_ID&gt;.pem</code>. On Windows, in <b>Git Bash</b> (not PowerShell):</p>
-<div class="code"><button class="copy" type="button">Copy</button><pre><code>./entity-check.sh check portal.example.org gateway.example.org        # reaches the network and saves its root
+<p>From the application's server, in the folder with <code>&lt;CLIENT_ID&gt;.key</code>, <code>&lt;CLIENT_ID&gt;.pem</code> and <code>den-network-ca.pem</code>. On Windows, in <b>Git Bash</b> (not PowerShell):</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>./entity-check.sh check portal.example.org gateway.example.org        # reaches the network (downloads its root if den-network-ca.pem is missing)
 ./entity-check.sh call portal.example.org gateway.example.org &lt;CLIENT_ID&gt; \
   /civil-registry/certificados-afiliacion/v1/certificados/1000000001 eligibility_check official-123</code></pre></div>
 <p>The script asks for the secret without showing it (or reads <code>CLIENT_SECRET</code>), requests the token with the certificate, makes the lookup with the purpose and the official, and explains the answer. The secret and the token never go on the command line. The <code>curl</code> of Git for Windows (and the <code>curl.exe</code> of Windows) uses Schannel, which cannot use a PEM certificate and key: there the script makes the request with OpenSSL, which Git for Windows also brings.</p>
 <p>The same with <code>curl</code>, step by step (Linux or macOS; on Windows use the script):</p>
-<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -fsS https://portal.example.org/api/v1/pki/ca -o network-ca.pem   # the network's root
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>curl -fsS https://portal.example.org/api/v1/pki/ca -o den-network-ca.pem   # the root, if you did not download it in 8.3
 read -rs CLIENT_SECRET                                                 # paste it: it stays out of the history
-TOKEN=$(curl -fsS --cacert network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
+TOKEN=$(curl -fsS --cacert den-network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
   -u "&lt;CLIENT_ID&gt;:$CLIENT_SECRET" -d grant_type=client_credentials \
   https://gateway.example.org/oauth/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
 
-curl -sS --cacert network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
+curl -sS --cacert den-network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_ID&gt;.key \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-DEN-Purpose: eligibility_check" \
   -H "X-DEN-End-User: official-123" \
@@ -640,6 +641,7 @@ curl -sS --cacert network-ca.pem --cert &lt;CLIENT_ID&gt;.pem --key &lt;CLIENT_I
 <tr><td>A person lost their Keycloak user or changed address, and the portal sees a stranger with no roles</td><td class="wrap">The portal account is tied to the old identity</td><td class="wrap"><code>sudo ./install.sh relink-identity &lt;email&gt; [--sub &lt;keycloak user id&gt;] [--new-email &lt;address&gt;] --reason "..."</code>; memberships and roles stay, and the person enrols the second factor again</td></tr>
 <tr><td><b>Approve</b> is disabled, or "The version was not approved"</td><td class="wrap">The automatic validations have not passed (still running, or failed)</td><td class="wrap">The version sheet says what each failure means and what to try; fix it and <b>Run validations again</b></td></tr>
 <tr><td>"host control not proven" in the validation</td><td class="wrap">The <code>direct</code> sandbox's host does not serve the proof at <code>/.well-known/den-validation</code>, or serves another value (the proof is per entity and host)</td><td class="wrap">Serve the value from <code>host-proof</code> over HTTPS at that path; no redirects. Ask again after the cooldown</td></tr>
+<tr><td><code>SSL certificate problem: unable to get local issuer certificate</code> (or <code>certificate verify failed</code>) on the token or the lookup</td><td class="wrap">The application does not trust the network's root</td><td class="wrap">Download <code>den-network-ca.pem</code> (step 8.3) and pass it as the trusted CA (<code>--cacert den-network-ca.pem</code> in <code>curl</code>)</td></tr>
 <tr><td>Validation with <b>504</b> (timeout)</td><td class="wrap">The gateway does not reach the node through the tunnel</td><td class="wrap">On the node: <code>sudo /opt/den-node/install.sh status</code> (the tunnel must have a recent handshake). If the server's network changed address and the tunnel does not recover: <code>sudo /opt/den-node/install.sh stop</code> and <code>start</code></td></tr>
 <tr><td><code>subject name is expected to be in the format /type0=value0…</code></td><td class="wrap">Git Bash turned <code>/CN=…</code> into a path (a command typed by hand)</td><td class="wrap">Use the <b>Windows: Git Bash</b> tab on the application's page, or <code>bash entity-check.sh csr</code></td></tr>
 <tr><td><code>schannel: Failed to import cert file</code></td><td class="wrap">Windows' <code>curl</code> (Schannel) cannot use the PEM certificate and key</td><td class="wrap">Use <code>./entity-check.sh call</code> in Git Bash, which goes through OpenSSL there</td></tr>
