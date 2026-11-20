@@ -8,6 +8,12 @@
 //     measured by APISIX itself in Prometheus for the test's route;
 //   - fewer than 1% of the calls fail and k6 sustains the rate (tests/load/gateway.js).
 // Prerequisites: `pnpm infra:up` and the portal running, as for `pnpm demo`. Exits 1 otherwise.
+//
+// The load generator on another machine than the portal (OPERATIONS.md §5.2.2):
+//   --save-target FILE   on the portal's server: prepare the calling application, write its
+//                        credentials to FILE (mode 600) and stop. --rate sets its limit.
+//   --target FILE        on the generator: skip the preparation, run k6 with FILE's application
+//                        against DEN_GATEWAY_PUBLIC_URL and measure in DEN_PROMETHEUS_PUBLIC_URL.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,6 +33,8 @@ const { values: args } = parseArgs({
     duration: { type: 'string', default: '5m' },
     warmup: { type: 'string', default: '30s' },
     seed: { type: 'boolean', default: false },
+    'save-target': { type: 'string' },
+    target: { type: 'string' },
   },
 });
 const RATE = Number(args.rate);
@@ -41,17 +49,20 @@ const seconds = (text) => {
 };
 const log = (text) => console.log(text);
 
-async function preflight() {
-  for (const [name, url] of [
-    ['portal API', `${API}/health`],
-    ['Prometheus', `${PROMETHEUS}/-/ready`],
-  ]) {
+/** The portal to prepare the application; Prometheus and k6 to run and measure. */
+async function preflight({ portal = true, measure = true } = {}) {
+  const needed = [
+    ...(portal ? [['portal API', `${API}/health`]] : []),
+    ...(measure ? [['Prometheus', `${PROMETHEUS}/-/ready`]] : []),
+  ];
+  for (const [name, url] of needed) {
     const ok = await fetch(url).then(
       (r) => r.ok,
       () => false,
     );
     expect(ok, `${name} is not reachable at ${url}`);
   }
+  if (!measure) return;
   const docker = spawnSync('docker', ['image', 'inspect', K6_IMAGE], { encoding: 'utf8' });
   if (docker.status !== 0) {
     const pull = spawnSync('docker', ['pull', K6_IMAGE], { stdio: 'inherit' });
@@ -118,24 +129,53 @@ async function prometheus(query, at) {
   return value === undefined || value === 'NaN' ? undefined : Number(value);
 }
 
-async function main() {
-  const duration = seconds(args.duration);
-  seconds(args.warmup); // validated: k6 takes it as is
-  log(`Prueba de carga del gateway (M6-03): ${RATE} peticiones/s durante ${args.duration}`);
-  await preflight();
-  if (args.seed) {
-    log('\nRed a la escala inicial (pnpm load:seed)');
-    const seed = spawnSync('pnpm', ['load:seed'], { cwd: root, stdio: 'inherit', shell: true });
-    expect(seed.status === 0, 'the load seed failed');
-  }
+function prepare() {
   log('\nPreparando la aplicación que llama');
-  const target = await callingApplication({
+  return callingApplication({
     slug: `carga-objetivo-${Date.now().toString(36)}`,
     purpose: 'Prueba de carga del gateway (M6-03).',
     // Room for the test: twice the rate.
     rateLimitPerMinute: RATE * 60 * 2,
     log,
   });
+}
+
+/** The application prepared on the portal's server with --save-target. */
+function savedTarget(file) {
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  tls.client = { cert: saved.cert, key: saved.key };
+  log(`\nAplicación ${saved.clientId} (de ${file}) contra ${GATEWAY}`);
+  return saved;
+}
+
+async function main() {
+  const duration = seconds(args.duration);
+  seconds(args.warmup); // validated: k6 takes it as is
+  expect(!(args.target && args['save-target']), '--target and --save-target do not go together');
+  log(`Prueba de carga del gateway (M6-03): ${RATE} peticiones/s durante ${args.duration}`);
+  await preflight({ portal: !args.target, measure: !args['save-target'] });
+  if (args.seed) {
+    log('\nRed a la escala inicial (pnpm load:seed)');
+    const seed = spawnSync('pnpm', ['load:seed'], { cwd: root, stdio: 'inherit', shell: true });
+    expect(seed.status === 0, 'the load seed failed');
+  }
+  const target = args.target ? savedTarget(args.target) : await prepare();
+  if (args['save-target']) {
+    const { clientId, clientSecret, path, versionId } = target;
+    const saved = {
+      clientId,
+      clientSecret,
+      path,
+      versionId,
+      cert: tls.client.cert,
+      key: tls.client.key,
+    };
+    writeFileSync(args['save-target'], JSON.stringify(saved), { mode: 0o600 });
+    log(
+      `\nCredenciales de la aplicación en ${args['save-target']}: cópielo al generador y bórrelo.`,
+    );
+    return;
+  }
 
   log(`\nk6 (${K6_IMAGE})`);
   const k6 = runK6(target);

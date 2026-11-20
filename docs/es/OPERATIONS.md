@@ -247,6 +247,11 @@ Mide si el gateway sostiene la carga de SPEC §9: 500 peticiones/s, con un p95 d
    - lee en Prometheus (`DEN_PROMETHEUS_PUBLIC_URL`, por omisión `http://localhost:9090`) la latencia que APISIX mide para su ruta.
    Sale con 1 si no se cumple. `DEN_LOAD_DEBUG=1` muestra las primeras fallas de cada usuario virtual de k6.
 3. **Dónde correrla.** k6 necesita CPU propia: en la misma máquina que el gateway compite con él y el resultado mide la máquina, no el gateway. El criterio se valida en el entorno tipo producción del cierre de M6.
+4. **El generador en otra máquina.** La preparación necesita las credenciales de los usuarios de demostración, que se quedan en el servidor del portal; k6 solo necesita las de la aplicación que llama:
+   - en el servidor del portal, con su `.env` cargado: `node scripts/load-test.mjs --save-target /root/den-load-target.json --rate <tasa más alta a probar>` prepara la aplicación y escribe su id de cliente, secreto, certificado y clave (modo 600). La tasa fija el límite de la suscripción, el doble de la tasa;
+   - copie el archivo al generador y bórrelo del servidor;
+   - en el generador: `DEN_GATEWAY_PUBLIC_URL=https://<nombre del gateway> DEN_PROMETHEUS_PUBLIC_URL=http://localhost:19090 pnpm load:test --target <archivo> --rate 100 --duration 2m`, con Prometheus por un túnel SSH (`ssh -L 19090:<dirección del contenedor de Prometheus>:9090 <servidor>`).
+   - Borre el archivo al terminar. La aplicación es sintética, de la entidad de demostración `programas-sociales`; suspéndala en el portal si ya no se necesita.
 
 ### 5.2.3 Prueba de resiliencia (M6-04)
 
