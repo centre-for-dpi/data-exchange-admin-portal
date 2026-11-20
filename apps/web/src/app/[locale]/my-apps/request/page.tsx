@@ -100,7 +100,11 @@ export default async function RequestAccessPage({ params, searchParams }: PagePr
           ) : null}
           <RequestAccessForm
             apiVersionId={version.id}
-            applications={active.map((a) => ({ id: a.id, name: a.name }))}
+            applications={active.map((a) => ({
+              id: a.id,
+              name: a.name,
+              environment: a.environment,
+            }))}
             purposes={version.allowedPurposes
               .filter((p) => !renewed || p.code === renewed.purpose.code)
               .map((p) => ({

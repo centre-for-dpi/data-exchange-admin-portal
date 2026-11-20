@@ -40,6 +40,25 @@ describe('problemToFormState', () => {
     });
   });
 
+  it('moves errors on fields the form does not show to the form error, or to another field', () => {
+    const state = problemToFormState(
+      {
+        errors: [
+          { path: 'purposeDetail', message: 'too short' },
+          { path: 'apiVersionId', message: 'no sandbox' },
+          { path: 'renewsSubscriptionId', message: 'unknown subscription' },
+        ],
+      },
+      'fallback',
+      { fields: ['applicationId', 'purposeDetail'], rename: { apiVersionId: 'applicationId' } },
+    );
+    // Nothing is left under a name no control shows: the summary never points at nothing.
+    expect(state).toEqual({
+      fieldErrors: { purposeDetail: ['too short'], applicationId: ['no sandbox'] },
+      formError: 'unknown subscription',
+    });
+  });
+
   it('words every text in the language of the user when given a translation (M6-02)', () => {
     const state = problemToFormState(
       {

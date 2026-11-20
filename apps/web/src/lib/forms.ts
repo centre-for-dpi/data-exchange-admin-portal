@@ -16,6 +16,15 @@ export const initialFormState: FormState = {};
 
 export type ProblemFieldError = NonNullable<Problem['errors']>[number];
 
+export interface ProblemFormOptions {
+  /** Key nested fields as `a.b.c` instead of by their top-level name. */
+  fullPath?: boolean;
+  /** The fields the form shows; an error on any other one becomes the form error. */
+  fields?: readonly string[];
+  /** Shows an error on a field without a control next to the control that decides it. */
+  rename?: Readonly<Record<string, string>>;
+}
+
 export interface ProblemTranslation {
   /** A field error in the user's language (M6-02); its English message when there is none. */
   field?: (error: ProblemFieldError) => string;
@@ -30,15 +39,18 @@ export interface ProblemTranslation {
 export function problemToFormState(
   problem: Problem | undefined,
   fallback: string,
-  options: { fullPath?: boolean; translation?: ProblemTranslation } = {},
+  options: ProblemFormOptions & { translation?: ProblemTranslation } = {},
 ): FormState {
   const fieldErrors: Record<string, string[]> = {};
   const word = options.translation?.field ?? ((error: ProblemFieldError) => error.message);
   for (const error of problem?.errors ?? []) {
     // fullPath keys nested fields as `a.b.c` (forms with grouped inputs, e.g. designees).
-    const field =
+    const path =
       (options.fullPath ? error.path.split(/[.:]/).join('.') : error.path.split(/[.:]/)[0]) ||
       '_form';
+    const renamed = options.rename?.[path] ?? path;
+    // An error on a field the form does not show goes to the summary, never to a hidden name.
+    const field = !options.fields || options.fields.includes(renamed) ? renamed : '_form';
     (fieldErrors[field] ??= []).push(word(error));
   }
   const byCode = options.translation

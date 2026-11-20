@@ -4,6 +4,7 @@ import type { Problem } from './api';
 import {
   type FormState,
   type ProblemFieldError,
+  type ProblemFormOptions,
   type ProblemTranslation,
   problemToFormState,
 } from './forms';
@@ -37,7 +38,7 @@ export async function problemTranslation(): Promise<ProblemTranslation> {
 export async function formStateFromProblem(
   problem: Problem | undefined,
   fallback: string,
-  options: { fullPath?: boolean } = {},
+  options: ProblemFormOptions = {},
 ): Promise<FormState> {
   return problemToFormState(problem, fallback, {
     ...options,

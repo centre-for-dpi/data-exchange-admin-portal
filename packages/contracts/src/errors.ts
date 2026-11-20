@@ -68,6 +68,12 @@ export const FieldErrorKey = {
   NoSandbox: 'no_sandbox',
   UnknownSubscription: 'unknown_subscription',
   RenewalKeepsTerms: 'renewal_keeps_terms',
+  /** Access requests (SPEC.md §4.4): conflicts the requester can act on, worded by the portal. */
+  ApplicationNotActive: 'application_not_active',
+  VersionDeprecated: 'version_deprecated',
+  LiveRequestExists: 'live_request_exists',
+  RenewalNotActive: 'renewal_not_active',
+  RenewalInProgress: 'renewal_in_progress',
   OperationsNotRequested: 'operations_not_requested',
   AtMostRequestedMonths: 'at_most_requested_months',
   AtMostRatePerMinute: 'at_most_rate_per_minute',

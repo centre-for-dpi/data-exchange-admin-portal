@@ -64,6 +64,37 @@ test.describe('access requests (M1-07)', () => {
     await createApplication(page, appName);
     const id = await requestAccess(page, apiName, appName);
 
+    // A failed submission keeps what was typed and points at the field (review of the form).
+    await openRequestForm(page, apiName);
+    await page.getByLabel(/^Aplicación que hará las llamadas/).selectOption({ label: appName });
+    await page.getByLabel(/^Para qué usarás los datos/).fill('Corto');
+    await page
+      .getByLabel(/^Base legal/)
+      .fill('Ley de protección de datos, artículo 10, literal b.');
+    await page.getByLabel(/^Vigencia en meses/).fill('3');
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await expect(page.locator('form').getByRole('alert')).toBeVisible();
+    await expect(page.getByLabel(/^Para qué usarás los datos/)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await expect(page.getByLabel(/^Base legal/)).toHaveValue(
+      'Ley de protección de datos, artículo 10, literal b.',
+    );
+    await expect(page.getByLabel(/^Vigencia en meses/)).toHaveValue('3');
+    await expect(
+      page.getByLabel(/^Aplicación que hará las llamadas/).locator('option:checked'),
+    ).toHaveText(appName);
+    // A second request for the same application, version and purpose says why it is refused.
+    await page
+      .getByLabel(/^Para qué usarás los datos/)
+      .fill('Verificar afiliación al asignar el subsidio X.');
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
+    await expect(page.locator('form').getByRole('alert')).toContainText(
+      'Esta aplicación ya tiene una solicitud en curso',
+    );
+    await expectNoAccessibilityViolations(page);
+
     const steward = await (await browser.newContext()).newPage();
     await signIn(steward, 'lucia.datos', `/requests/${id}`);
     const reject = steward.getByRole('form', { name: 'Rechazar' });

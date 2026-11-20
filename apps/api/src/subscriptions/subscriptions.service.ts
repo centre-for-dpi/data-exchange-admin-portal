@@ -373,7 +373,9 @@ export class SubscriptionsService {
         },
       ]);
     if (application.status !== 'active') {
-      throw new ConflictError('Only active applications can request access');
+      throw new ConflictError('Only active applications can request access', {
+        key: FieldErrorKey.ApplicationNotActive,
+      });
     }
     const version = await this.prisma.apiVersion.findUnique({
       where: { id: data.apiVersionId },
@@ -382,7 +384,9 @@ export class SubscriptionsService {
     // Drafts and versions under review do not exist for consumers.
     if (version?.status === 'deprecated') {
       // ADR-0019: a deprecated version keeps its consumers until retirement, but takes no new ones.
-      throw new ConflictError('The API version is deprecated and accepts no new access requests');
+      throw new ConflictError('The API version is deprecated and accepts no new access requests', {
+        key: FieldErrorKey.VersionDeprecated,
+      });
     }
     if (!version || version.status !== 'published') throw new NotFoundError('API version');
 
@@ -473,7 +477,9 @@ export class SubscriptionsService {
         ]);
       }
       if (original.status !== 'active') {
-        throw new ConflictError('Only an active subscription can be renewed');
+        throw new ConflictError('Only an active subscription can be renewed', {
+          key: FieldErrorKey.RenewalNotActive,
+        });
       }
     } else {
       const live = await this.prisma.subscription.count({
@@ -487,6 +493,7 @@ export class SubscriptionsService {
       if (live > 0) {
         throw new ConflictError(
           'This application already has a live request for this API version and purpose',
+          { key: FieldErrorKey.LiveRequestExists },
         );
       }
     }
@@ -540,6 +547,11 @@ export class SubscriptionsService {
           data.renewsSubscriptionId
             ? 'That subscription already has a renewal in progress'
             : 'This application already has a live request for this API version and purpose',
+          {
+            key: data.renewsSubscriptionId
+              ? FieldErrorKey.RenewalInProgress
+              : FieldErrorKey.LiveRequestExists,
+          },
         );
       }
       throw error;

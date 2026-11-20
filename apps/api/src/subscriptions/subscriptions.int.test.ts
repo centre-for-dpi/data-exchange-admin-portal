@@ -194,6 +194,11 @@ describe('access requests and approval (M1-07)', () => {
         requestBody(),
       );
       expect(duplicate.statusCode).toBe(409);
+      // The portal words it ("you already have a request..."), not a generic "reload" (ADR-0025).
+      expect(duplicate.json()).toMatchObject({
+        code: 'conflict',
+        errors: [{ path: '', key: 'live_request_exists' }],
+      });
     });
 
     it('rejects purposes, operations and validity the version does not allow', async () => {

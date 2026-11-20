@@ -84,6 +84,11 @@ function OperationChecks({
   );
 }
 
+/** Several values under one name (the operations) come back one per line. */
+const NEWLINE = String.fromCharCode(10);
+
+const ENVIRONMENTS = ['production', 'sandbox'] as const;
+
 export function RequestAccessForm({
   apiVersionId,
   applications,
@@ -93,7 +98,7 @@ export function RequestAccessForm({
   prefill,
 }: {
   apiVersionId: string;
-  applications: ReadonlyArray<{ id: string; name: string }>;
+  applications: ReadonlyArray<{ id: string; name: string; environment: 'production' | 'sandbox' }>;
   purposes: ReadonlyArray<{ code: string; label: string }>;
   operations: readonly OperationOption[];
   maxMonths: number;
@@ -108,30 +113,49 @@ export function RequestAccessForm({
   };
 }) {
   const t = useTranslations('subscriptions.form');
+  const te = useTranslations('myApps.environments');
   const [state, action, pending] = useActionState(
     requestAccessAction.bind(null, apiVersionId),
     initialFormState,
   );
+  // React resets the form after each action: a failed submission shows again what was typed.
+  const typed = state.values;
+  const value = (name: string, fallback?: string | number | null) =>
+    typed?.[name] ?? (fallback == null ? undefined : String(fallback));
+  // A new `key` per failed submission remounts the controls with what was typed (selects too).
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form
+      key={typed ? JSON.stringify(state) : 'initial'}
+      action={action}
+      className="space-y-5"
+      noValidate
+    >
       <ErrorSummary state={state} />
       {prefill ? (
         <input type="hidden" name="renewsSubscriptionId" value={prefill.renewsSubscriptionId} />
       ) : null}
       <Field name="applicationId" label={t('application')} required state={state}>
         {(p) => (
-          <select {...p} className={inputClass}>
-            {applications.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
+          <select {...p} defaultValue={value('applicationId')} className={inputClass}>
+            {/* Grouped by environment: a sandbox application only reaches the sandbox (M4-08). */}
+            {ENVIRONMENTS.map((env) => {
+              const group = applications.filter((a) => a.environment === env);
+              return group.length ? (
+                <optgroup key={env} label={te(env)}>
+                  {group.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null;
+            })}
           </select>
         )}
       </Field>
       <Field name="purposeCode" label={t('purpose')} required state={state}>
         {(p) => (
-          <select {...p} className={inputClass}>
+          <select {...p} defaultValue={value('purposeCode')} className={inputClass}>
             {purposes.map((purpose) => (
               <option key={purpose.code} value={purpose.code}>
                 {purpose.label}
@@ -148,7 +172,12 @@ export function RequestAccessForm({
         state={state}
       >
         {(p) => (
-          <textarea {...p} rows={3} defaultValue={prefill?.purposeDetail} className={inputClass} />
+          <textarea
+            {...p}
+            rows={3}
+            defaultValue={value('purposeDetail', prefill?.purposeDetail)}
+            className={inputClass}
+          />
         )}
       </Field>
       <Field
@@ -159,7 +188,12 @@ export function RequestAccessForm({
         state={state}
       >
         {(p) => (
-          <textarea {...p} rows={2} defaultValue={prefill?.legalBasisText} className={inputClass} />
+          <textarea
+            {...p}
+            rows={2}
+            defaultValue={value('legalBasisText', prefill?.legalBasisText)}
+            className={inputClass}
+          />
         )}
       </Field>
       <Field name="legalReference" label={t('legalReference')} state={state}>
@@ -167,7 +201,7 @@ export function RequestAccessForm({
           <input
             {...p}
             type="text"
-            defaultValue={prefill?.legalReference ?? ''}
+            defaultValue={value('legalReference', prefill?.legalReference) ?? ''}
             className={inputClass}
           />
         )}
@@ -177,7 +211,11 @@ export function RequestAccessForm({
         legend={t('operations')}
         hint={t('operationsHint')}
         operations={operations}
-        checked={prefill?.requestedOperations ?? []}
+        checked={
+          typed
+            ? (typed.requestedOperations ?? '').split(NEWLINE)
+            : (prefill?.requestedOperations ?? [])
+        }
         state={state}
       />
       <Field
@@ -193,7 +231,7 @@ export function RequestAccessForm({
             type="number"
             min={1}
             max={maxMonths}
-            defaultValue={maxMonths}
+            defaultValue={value('validityMonths', maxMonths)}
             className={inputClass}
           />
         )}
@@ -204,7 +242,7 @@ export function RequestAccessForm({
             {...p}
             type="number"
             min={1}
-            defaultValue={prefill?.requestedRateLimit ?? undefined}
+            defaultValue={value('requestedRateLimit', prefill?.requestedRateLimit)}
             className={inputClass}
           />
         )}

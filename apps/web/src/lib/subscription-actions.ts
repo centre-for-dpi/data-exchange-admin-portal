@@ -20,6 +20,29 @@ const optional = (formData: FormData, name: string) => {
   return value ? { [name]: value } : {};
 };
 
+/** The controls of the access request form; errors on anything else go to its summary. */
+const REQUEST_FIELDS = [
+  'applicationId',
+  'purposeCode',
+  'purposeDetail',
+  'legalBasisText',
+  'legalReference',
+  'requestedOperations',
+  'validityMonths',
+  'requestedRateLimit',
+] as const;
+
+/** What the form held, to show it again: React resets the form after each action. */
+function typedValues(formData: FormData): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (typeof value !== 'string' || key.startsWith('$')) continue;
+    // Several values under one name (the operations): one per line.
+    values[key] = key in values ? `${values[key]}\n${value}` : value;
+  }
+  return values;
+}
+
 const activeEntityId = async (): Promise<string | undefined> =>
   (await getViewer()).activeEntity?.entity.id;
 
@@ -50,7 +73,16 @@ export async function requestAccessAction(
     },
     subscriptionDetailSchema,
   );
-  if (!result.ok) return await formStateFromProblem(result.problem, t('unexpected'));
+  if (!result.ok) {
+    return {
+      ...(await formStateFromProblem(result.problem, t('unexpected'), {
+        fields: REQUEST_FIELDS,
+        // The version has no sandbox: what the user changes is the application (sandbox or not).
+        rename: { apiVersionId: 'applicationId' },
+      })),
+      values: typedValues(formData),
+    };
+  }
   revalidatePath('/', 'layout');
   redirect({ href: `/my-apps/requests/${result.data.id}`, locale: await getLocale() });
   return {};
