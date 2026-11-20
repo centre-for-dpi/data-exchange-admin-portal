@@ -25,6 +25,14 @@ const gateway = { hostname: host, origin: `${scheme}://${host}${port ? `:${port}
 const RATE = Number(env('RATE', '500'));
 const DURATION = env('DURATION', '5m');
 const WARMUP = env('WARMUP', '30s');
+// 30s or 5m, as scripts/load-test.mjs accepts them.
+const seconds = (text) => {
+  const [, n, unit] = /^(\d+)(s|m)$/.exec(text);
+  return Number(n) * (unit === 'm' ? 60 : 1);
+};
+// Iterations k6 may fail to start in the sustained phase: 1% of its calls. A dropped iteration is
+// the client running short, not the gateway; more than this and the rate was not really offered.
+const MAX_DROPPED = Math.ceil(RATE * seconds(DURATION) * 0.01);
 const denied = new Counter('den_denied');
 
 export const options = {
@@ -68,7 +76,7 @@ export const options = {
   thresholds: {
     'http_req_failed{phase:sustained}': ['rate<0.01'],
     'checks{phase:sustained}': ['rate>0.99'],
-    'dropped_iterations{scenario:sustained}': [`count<${Math.ceil(RATE * 0.01)}`],
+    'dropped_iterations{scenario:sustained}': [`count<${MAX_DROPPED}`],
     // Not a limit: puts the calls of the sustained phase in the summary, for the achieved rate.
     'http_reqs{phase:sustained,name:call}': ['count>0'],
   },

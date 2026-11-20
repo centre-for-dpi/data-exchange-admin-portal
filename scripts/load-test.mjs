@@ -188,7 +188,7 @@ async function main() {
       `p95 agregado por el gateway < ${P95_LIMIT_MS} ms`,
     ],
     [calls / duration >= RATE * 0.95, `${RATE} peticiones/s sostenidas`],
-    [k6.status === 0, 'umbrales de k6 (fallidas < 1 %, tasa sostenida)'],
+    [k6.status === 0, 'umbrales de k6 (fallidas < 1 %, no lanzadas < 1 % de la fase sostenida)'],
   ];
   for (const [ok, what] of verdicts) log(`  ${ok ? '✓' : '✗'} ${what}`);
   if (verdicts.some(([ok]) => !ok)) process.exit(1);
