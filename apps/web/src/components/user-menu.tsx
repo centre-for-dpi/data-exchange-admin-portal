@@ -1,6 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { auth } from '../auth';
-import { signInAction, signOutAction } from '../lib/auth-actions';
 import { Button } from './ui/button';
 
 /** First letter of the first two words, for the avatar. */
@@ -19,7 +18,8 @@ export async function UserMenu() {
 
   if (!session?.user) {
     return (
-      <form action={signInAction.bind(null, locale)}>
+      <form action="/api/session/sign-in" method="get">
+        <input type="hidden" name="locale" value={locale} />
         <Button type="submit" size="sm">
           {t('signIn')}
         </Button>
@@ -39,7 +39,8 @@ export async function UserMenu() {
         </span>
         <span>{t('signedInAs', { name })}</span>
       </span>
-      <form action={signOutAction.bind(null, locale)}>
+      <form action="/api/session/sign-out" method="post">
+        <input type="hidden" name="locale" value={locale} />
         <Button type="submit" variant="outline" size="sm">
           {t('signOut')}
         </Button>

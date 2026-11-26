@@ -8,7 +8,6 @@ import { Page, PageHeader } from '../../../components/ui/page';
 import { inputClass } from '../../../components/form/field';
 import { Link } from '../../../i18n/navigation';
 import { apiGet } from '../../../lib/api';
-import { signInAction } from '../../../lib/auth-actions';
 import { localize } from '../../../lib/localize';
 import { getViewer } from '../../../lib/viewer';
 
@@ -47,7 +46,8 @@ export default async function CatalogPage({ params, searchParams }: PageProps) {
     return (
       <Page>
         <PageHeader title={t('nav.catalog')} description={t('catalog.signInRequired')} />
-        <form action={signInAction.bind(null, locale)}>
+        <form action="/api/session/sign-in" method="get">
+          <input type="hidden" name="locale" value={locale} />
           <Button type="submit" size="lg">
             {t('auth.signIn')}
           </Button>

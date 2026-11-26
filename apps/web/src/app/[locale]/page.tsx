@@ -4,7 +4,6 @@ import { auth } from '../../auth';
 import { Button } from '../../components/ui/button';
 import { Notice } from '../../components/ui/notice';
 import { Link } from '../../i18n/navigation';
-import { signInAction } from '../../lib/auth-actions';
 import { invitationListSchema } from '@den/contracts';
 import { apiGet } from '../../lib/api';
 import { homeQuickLinks } from '../../lib/navigation';
@@ -45,7 +44,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <p className="text-lg leading-relaxed text-foreground md:text-xl">{t('home.lead')}</p>
           {!session?.user ? (
             <div className="flex flex-wrap items-center gap-4 pt-2">
-              <form action={signInAction.bind(null, locale)}>
+              <form action="/api/session/sign-in" method="get">
+                <input type="hidden" name="locale" value={locale} />
                 <Button type="submit" size="lg">
                   {t('auth.signIn')}
                 </Button>

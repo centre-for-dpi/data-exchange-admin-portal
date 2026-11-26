@@ -4,7 +4,6 @@ import { Bell } from 'lucide-react';
 import { notificationPageSchema } from '@den/contracts';
 import { Link } from '../i18n/navigation';
 import { apiGet } from '../lib/api';
-import { stepUpAction } from '../lib/auth-actions';
 import { visibleNavItems } from '../lib/navigation';
 import { getSite } from '../lib/site';
 import { getViewer } from '../lib/viewer';
@@ -100,9 +99,11 @@ export async function SiteHeader() {
         // The roles need the second factor and the last try did not get it (M3-08).
         <div role="alert" className="border-t border-border bg-surface-app">
           <form
-            action={stepUpAction.bind(null, locale)}
+            action="/api/session/step-up"
+            method="get"
             className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 text-sm sm:px-6"
           >
+            <input type="hidden" name="locale" value={locale} />
             <p className="text-foreground-strong">{t('session.mfaRequired')}</p>
             <button
               type="submit"
