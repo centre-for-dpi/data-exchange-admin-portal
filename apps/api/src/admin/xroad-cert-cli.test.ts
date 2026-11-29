@@ -14,9 +14,11 @@ function deps(overrides: Partial<XroadCertCliDeps> = {}) {
       Promise.resolve({
         certificatePem: chain,
         fingerprint: 'ab:cd',
+        notBefore: new Date('2026-11-22T00:00:00Z'),
         notAfter: new Date('2027-02-20T00:00:00Z'),
       }),
     ),
+    now: () => new Date('2026-12-01T00:00:00Z'),
     print: (l) => out.push(l),
     printError: (l) => err.push(l),
     ...overrides,
@@ -64,12 +66,25 @@ describe('xroad-cert command line', () => {
         Promise.resolve({
           certificatePem: `${chain}-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----\n`,
           fingerprint: 'ab:cd',
+          notBefore: new Date('2026-11-22T00:00:00Z'),
           notAfter: new Date('2027-02-20T00:00:00Z'),
         }),
       ),
     });
     await runXroadCertCli(['--chain'], d);
     expect([...out, ...err].join('\n')).not.toContain('SECRET');
+  });
+
+  it('says when the renewal starts, and warns when it already has', async () => {
+    const early = deps();
+    await runXroadCertCli([], early.d);
+    // 90 days from 2026-11-22: the last third starts on 2027-01-21.
+    const earlyText = early.err.join(' ');
+    expect(earlyText).toContain('renews it from 2027-01-21');
+    expect(earlyText).not.toContain('WARNING');
+    const late = deps({ now: () => new Date('2027-02-01T00:00:00Z') });
+    await runXroadCertCli([], late.d);
+    expect(late.err.join(' ')).toContain('WARNING: it is already in its renewal window');
   });
 
   it('leafOf is empty-safe', () => {

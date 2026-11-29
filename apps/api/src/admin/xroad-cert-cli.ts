@@ -2,7 +2,8 @@
 // `node dist/admin/xroad-cert-cli.js` inside the api container. Prints the gateway's X-Road client
 // certificate (public part only) so the operator can register it in its Security Server before any
 // API is published on X-Road: the reconciler would issue it only with the first one (M4-05).
-// It issues the certificate if there is none; the reconciler then presents this same one.
+// It issues the certificate if there is none; the reconciler then presents this same one. It never
+// renews: a Security Server that pins the certificate must be told of a new one first (RUNBOOK §5).
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -14,6 +15,7 @@ import { parseHostNames } from '../reconcilers/apisix/desired-state.js';
 import {
   GatewayCertificates,
   type IssuedGatewayCertificate,
+  renewalAt,
 } from '../reconcilers/apisix/gateway-certificates.js';
 
 const USAGE = [
@@ -29,10 +31,11 @@ export interface XroadCertCliDeps {
   configured: boolean;
   /** The CN the gateway presents: <DEN_GATEWAY_CLIENT_NAME>.xroad. */
   commonName: string;
-  /** The current certificate, issued if there is none. */
+  /** The current certificate, issued only if there is none (never renewed by reading it). */
   certificate: () => Promise<
-    Pick<IssuedGatewayCertificate, 'certificatePem' | 'fingerprint' | 'notAfter'>
+    Pick<IssuedGatewayCertificate, 'certificatePem' | 'fingerprint' | 'notBefore' | 'notAfter'>
   >;
+  now?: () => Date;
   print: (line: string) => void;
   printError: (line: string) => void;
 }
@@ -63,6 +66,13 @@ export async function runXroadCertCli(argv: string[], deps: XroadCertCliDeps): P
   deps.printError(`subject:    CN=${deps.commonName}`);
   deps.printError(`sha256:     ${issued.fingerprint}`);
   deps.printError(`valid until ${issued.notAfter.toISOString()}`);
+  const renewal = renewalAt(issued);
+  const now = (deps.now ?? (() => new Date()))();
+  deps.printError(
+    now >= renewal
+      ? `WARNING: it is already in its renewal window (since ${renewal.toISOString()}). The gateway replaces it with a new key at its next reconciliation: tell the Security Server's operator before that (RUNBOOK §5.3).`
+      : `The gateway renews it from ${renewal.toISOString()}, with a new key: the Security Server must register the new one first (RUNBOOK §5.3).`,
+  );
   deps.printError(
     "Register it in the Security Server as the internal TLS certificate of the gateway's subsystem. The private key never leaves the gateway.",
   );
@@ -82,7 +92,7 @@ async function main(): Promise<void> {
         process.env.DEN_XROAD_SECURITY_SERVER_URL?.trim() && process.env.DEN_XROAD_CLIENT?.trim(),
       ),
       commonName,
-      certificate: () => gateway.upstreamClient(commonName),
+      certificate: () => gateway.upstreamClientCurrent(commonName),
       print: (line) => process.stdout.write(`${line}\n`),
       printError: (line) => process.stderr.write(`${line}\n`),
     });

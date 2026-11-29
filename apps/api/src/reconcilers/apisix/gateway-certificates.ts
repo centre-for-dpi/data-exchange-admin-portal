@@ -33,6 +33,7 @@ export interface IssuedGatewayCertificate {
    */
   networkCaPem: string;
   fingerprint: string;
+  notBefore: Date;
   notAfter: Date;
 }
 
@@ -91,6 +92,12 @@ export function renewalDue(c: { notBefore: Date; notAfter: Date }, now: Date): b
   return c.notAfter.getTime() - now.getTime() < life / 3;
 }
 
+/** When a certificate enters its renewal window: the last third of its life. */
+export function renewalAt(c: { notBefore: Date; notAfter: Date }): Date {
+  const life = c.notAfter.getTime() - c.notBefore.getTime();
+  return new Date(c.notAfter.getTime() - life / 3);
+}
+
 /**
  * Certificates of the gateway itself, issued by the network CA (ARCHITECTURE.md §4.4, M3-02).
  * The portal generates the key, has step-ca sign the CSR through the den-gateway-tls provisioner
@@ -115,6 +122,7 @@ export class GatewayCertificates {
       keyPem: open(row.sealedKey, row.id),
       networkCaPem: [...issuers, root.trim()].map((c) => `${c.trim()}\n`).join(''),
       fingerprint: row.fingerprint,
+      notBefore: row.notBefore,
       notAfter: row.notAfter,
     };
   }
@@ -135,6 +143,19 @@ export class GatewayCertificates {
    */
   upstreamClient(name: string, now = new Date()): Promise<IssuedGatewayCertificate> {
     return this.ensure('upstream_client', [name], now);
+  }
+
+  /**
+   * The current client certificate for this name, without renewing it: a provider that pins the
+   * certificate (an X-Road Security Server) must learn of a new one before the gateway presents
+   * it, so reading it never starts a renewal. Issues one only when there is none valid.
+   */
+  async upstreamClientCurrent(name: string, now = new Date()): Promise<IssuedGatewayCertificate> {
+    const current = await this.prisma.gatewayCertificate.findFirst({
+      where: { purpose: 'upstream_client', hosts: { equals: [name] }, notAfter: { gt: now } },
+      orderBy: { createdAt: 'desc' },
+    });
+    return current ? this.view(current) : this.ensure('upstream_client', [name], now);
   }
 
   private async ensure(
