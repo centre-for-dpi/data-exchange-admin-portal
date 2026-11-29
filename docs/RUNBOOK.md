@@ -2,7 +2,7 @@
 
 > Versión en español: [docs/es/RUNBOOK.md](es/RUNBOOK.md)
 
-Procedures for the network operator for what is not routine: onboarding an entity, responding to an incident, rotating the intermediate CA and mass-revoking certificates. Daily operation, backups and common problems are in [`OPERATIONS.md`](OPERATIONS.md); deployment, in [`DEPLOYMENT.md`](DEPLOYMENT.md).
+Procedures for the network operator for what is not routine: onboarding an entity, responding to an incident, rotating the intermediate CA, mass-revoking certificates and connecting an X-Road Security Server. Daily operation, backups and common problems are in [`OPERATIONS.md`](OPERATIONS.md); deployment, in [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 Conventions:
 
@@ -86,6 +86,7 @@ Check: the entity shows as active in Console → Entities, its node online in Co
 | **Database damaged or deleted by mistake** | Stop the API | `sudo ./install.sh restore [instant]` (`OPERATIONS.md §6`) |
 | **Intermediate CA private key compromised** | §3.3 | §3.3 |
 | **Gateway assertion signing key compromised** (M6-10) | Rotate it as compromised: `POST /api/v1/admin/gateway-signing-keys/rotate` with `{"compromised": true, "reason": "…"}` (`platform_admin`). The gateway signs with the new one from the reconciler's next pass, within seconds; the old one is removed from the JWKS | Notify the providers: what the compromised key signed no longer verifies, and whoever archived it needs to know from when it stopped being trustworthy (the date is in the audit log, `gateway_signing_key.created`) |
+| **X-Road calls fail with a TLS or authentication error, about two months after the link was set up** | The gateway renewed its X-Road certificate (it lives 90 days and renews with a new key in its last third) and the Security Server still has the old one. Confirm in Console → Audit: a `gateway_certificate.issued` for `<DEN_GATEWAY_CLIENT_NAME>.xroad` just before the failures | §5.3: give the X-Road operator the new certificate to register |
 | **Gateway nodes added or removed** (not an incident, but it changes the limits) | — | Adjust `DEN_GATEWAY_NODES` (in the chart, it comes from `gateway.replicas`): each node counts the limits on its own and the bundle gives each one its share (ADR-0020) |
 
 ## 3. Rotating the intermediate CA
@@ -172,3 +173,40 @@ Effect:
 It cannot be undone: each application issues a new certificate from its page. Client secrets are not part of the mass revocation; each application rotates its own (§2.2).
 
 Through the API: `GET /api/v1/admin/certificate-revocations/preview` and `POST /api/v1/admin/certificate-revocations` with `expectedCount` (the reference is at `/api/docs`).
+
+## 5. Connecting an X-Road Security Server
+
+For when providers publish through X-Road (`features.upstreams` lists `xroad`). The gateway is one X-Road client, a subsystem of the operator, and reaches providers through the operator's Security Server. What the X-Road operator must provide and what the DEN side hands over: [`XROAD-ENVIRONMENT.md`](XROAD-ENVIRONMENT.md).
+
+### 5.1 First connection
+
+| Step | Who | Where |
+| :-- | :-- | :-- |
+| 1. Get from the X-Road operator the Security Server's URL, the CA of its internal TLS certificate, the gateway's client identifier (`instance/class/code/subsystem`) and a test REST service with access for that subsystem | Operator | `XROAD-ENVIRONMENT.md §2` |
+| 2. Configure the gateway side: URL, client and CA | Operator | Pilot: `sudo ./install.sh xroad`. Kubernetes: `api.xroad.*` in the chart values |
+| 3. Take the gateway's certificate (public part) and hand it to the X-Road operator | Operator | `sudo ./install.sh xroad cert --out gateway-xroad.pem`. Kubernetes: `kubectl -n den exec deploy/den-api -- node dist/admin/xroad-cert-cli.js > gateway-xroad.pem` (details go to the error output) |
+| 4. In its Security Server the X-Road operator registers the subsystem as a client, sets its connection to HTTPS, adds the certificate as the subsystem's internal TLS certificate and grants it access to the test service | X-Road operator | Its Security Server |
+| 5. Check from the gateway's host | Operator | `scripts/xroad-check.sh check`, then `scripts/xroad-check.sh call <serviceId>` |
+| 6. Register the X-Road member (class and code) of each entity that will publish through X-Road | `platform_admin` | Console → Entities → the entity |
+| 7. End to end: a provider publishes an API whose service is the test service and submits it for review | Entity publisher; `platform_reviewer` | My APIs; Console → Reviews |
+
+Check: the review's validations pass (the portal calls the service through the gateway and the Security Server), and Console → Gateway sync shows the version in sync.
+
+### 5.2 Day to day
+
+- `sudo ./install.sh xroad show` lists what is configured and when the Security Server's CA expires.
+- Without the URL and the client, versions with an X-Road service stay in sync error, with no route and with nothing written in APISIX (Console → Gateway sync). `xroad off` does that on purpose.
+- The gateway refuses a service whose member is not the publishing entity's, when the version is registered and on every reconciler pass. If an entity changes member, correct it in Console → Entities and its versions reconcile.
+- If the Security Server is on a private range, the gateway's egress must allow it (`networkPolicy.gatewayExtraEgressCidrs` in Helm).
+- A Security Server with a new internal TLS certificate: ask the X-Road operator for the new CA and run `sudo ./install.sh xroad set --ca <file>`.
+
+### 5.3 Renewing the gateway's certificate
+
+The gateway's X-Road certificate lives 90 days and the gateway renews it on its own, with a **new key**, in its last third (from day 60). A Security Server that pins the exact certificate stops accepting the gateway from that moment until the new one is registered. There is a gap in service for APIs on X-Road; a renewal with overlap (publish and register the new certificate first, then switch) is not built yet.
+
+1. **Know the date.** `sudo ./install.sh xroad cert` prints when the renewal starts, and warns if it already has. Reading the certificate never renews it. Agree with the X-Road operator, beforehand, on who registers the new one and how fast.
+2. **After the renewal** (Console → Audit shows a `gateway_certificate.issued` for the `.xroad` name; or the X-Road calls start failing), take the new one: `sudo ./install.sh xroad cert --out gateway-xroad.pem`, and hand it over.
+3. **The X-Road operator replaces** the subsystem's internal TLS certificate with it. The link recovers on the next call: no restart is needed.
+4. Check with `scripts/xroad-check.sh call <serviceId>`.
+
+If the gap is not acceptable for a service, do not publish it on X-Road until the renewal with overlap exists.
