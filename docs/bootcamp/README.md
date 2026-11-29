@@ -14,6 +14,10 @@ Design: `docs/superpowers/specs/2026-11-28-bootcamp-intake-design.md`. Plan: `do
 
 Free plan: 100 submissions a month, enough for 7 entities and many corrections.
 
+## A live table in a Google Sheet (optional, recommended)
+
+Set up `sheet/Code.gs` (steps in `sheet/README.md`) and put its address in `SHEET_URL` in `site/index.html`. Each entity's answer then appears as a row of your sheet, one per entity, without pasting codes. Netlify stays as the second channel.
+
 ## During the session
 
 - Entities open the address, fill the page in and press **Enviar**. If it cannot send, they press **Copiar código** and hand you the code.

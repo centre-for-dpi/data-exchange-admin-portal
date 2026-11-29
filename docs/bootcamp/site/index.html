@@ -394,6 +394,15 @@ function decodeCode(text) {
   return { ok: true, answers: data.a, sentAt: data.t };
 }
 
+/* What leaves the page: the same fields to Netlify Forms and to the Google Sheet. Flags go as their texts. */
+function buildSubmission(a, ev, code, sentAt) {
+  var text = function (f) { return f.text; };
+  return {
+    entidad: String(a.entidad || "").slice(0, 200), responsable: String(a.responsable || "").slice(0, 200), contacto: String(a.contacto || "").slice(0, 200),
+    modelo: ev.label, bloqueos: ev.red.map(text), porConfirmar: ev.yellow.map(text), codigo: code, enviado: sentAt || null
+  };
+}
+
 function entityKey(name) {
   return String(name || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
@@ -494,6 +503,9 @@ function checkOpenApi(spec) {
 <script id="ui">
 "use strict";
 /* ===== UI: renders with the logic above. Every value from answers, codes or files goes in with textContent. ===== */
+/* The address of the operator's Google Sheet script (docs/bootcamp/sheet/README.md), with its token: https://script.google.com/macros/s/<id>/exec?t=<token>
+   Empty: the answer goes only to Netlify Forms. */
+var SHEET_URL = "";
 var app = document.getElementById("app");
 var state = { answers: {}, step: 0, view: "form" };
 var yamlLib = function () { return window.jsyaml || null; };
@@ -640,11 +652,22 @@ function renderResult() {
   var status = el("div", { class: "status", role: "status" });
   var sendBtn = el("button", { type: "button", text: "Enviar", onclick: function () {
     sendBtn.disabled = true; status.textContent = "Enviando…";
-    var body = new URLSearchParams({ "form-name": "intake", "bot-field": "", entidad: a.entidad || "", responsable: a.responsable || "", contacto: a.contacto || "",
-      modelo: ev.label, rojas: String(ev.red.length), amarillas: String(ev.yellow.length), resumen: summaryText(ev), codigo: code });
-    fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() })
-      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); status.textContent = "Enviado. Gracias: la mesa técnica ya tiene su respuesta."; sendBtn.disabled = false; })
-      .catch(function () { status.textContent = "No se pudo enviar desde aquí. Copie el código y entréguelo a la persona que coordina la jornada."; sendBtn.disabled = false; });
+    var sub = buildSubmission(a, ev, code, sentAt);
+    var form = new URLSearchParams({ "form-name": "intake", "bot-field": "", entidad: sub.entidad, responsable: sub.responsable, contacto: sub.contacto,
+      modelo: sub.modelo, rojas: String(sub.bloqueos.length), amarillas: String(sub.porConfirmar.length), resumen: summaryText(ev), codigo: sub.codigo });
+    // Two channels, so one failing does not lose the answer: Netlify Forms, and the operator's Google Sheet when configured.
+    // The sheet's script answers a cross-site POST with a redirect the page cannot read, so that send is "no-cors": it only
+    // tells us the network took it, not that the sheet wrote it.
+    var toNetlify = fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form.toString() })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); });
+    var toSheet = SHEET_URL
+      ? fetch(SHEET_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(sub) })
+      : Promise.reject(new Error("no sheet"));
+    Promise.allSettled([toNetlify, toSheet]).then(function (results) {
+      var sent = results.some(function (r) { return r.status === "fulfilled"; });
+      status.textContent = sent ? "Enviado. Gracias: la mesa técnica ya tiene su respuesta." : "No se pudo enviar desde aquí. Copie el código y entréguelo a la persona que coordina la jornada.";
+      sendBtn.disabled = false;
+    });
   } });
   var copyBtn = el("button", { type: "button", class: "secondary", text: "Copiar código", onclick: function () {
     function fallback() { var r = document.createRange(); r.selectNodeContents(box); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); status.textContent = "Código seleccionado: use Copiar de su teclado."; }

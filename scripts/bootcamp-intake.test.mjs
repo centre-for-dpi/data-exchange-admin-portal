@@ -212,6 +212,26 @@ describe('mergeResponses', () => {
   });
 });
 
+describe('buildSubmission', () => {
+  it('sends the same fields to both channels, flags as their texts, and caps the names', () => {
+    const a = {
+      provide: 'si',
+      source: 'bd',
+      entidad: 'E'.repeat(500),
+      responsable: 'Ana',
+      udp: 'bloqueado',
+    };
+    const ev = L.evaluate(a);
+    const s = plain(L.buildSubmission(a, ev, 'DEN1.x~', '2026-12-01T08:00:00Z'));
+    expect(s.entidad.length).toBe(200);
+    expect(s.modelo).toBe(ev.label);
+    expect(s.bloqueos.some((t) => /UDP 51820/.test(t))).toBe(true);
+    expect(s.porConfirmar.length).toBe(ev.yellow.length);
+    expect(s.codigo).toBe('DEN1.x~');
+    expect(s.enviado).toBe('2026-12-01T08:00:00Z');
+  });
+});
+
 describe('csvCell', () => {
   it('quotes, doubles quotes, and defuses what a spreadsheet would run as a formula', () => {
     expect(L.csvCell('Ministerio "X"')).toBe('"Ministerio ""X"""');
