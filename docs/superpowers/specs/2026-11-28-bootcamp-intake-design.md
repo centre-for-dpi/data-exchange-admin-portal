@@ -1,6 +1,6 @@
 # Bootcamp intake page: design
 
-Date: 2026-11-28 · Status: awaiting approval · Event: Tuesday 2026-12-01, Colombia (technical day, ~7 entities)
+Date: 2026-11-28 · Status: revised the same day (answers return by code, see "Revision") · awaiting approval · Event: Tuesday 2026-12-01, Colombia (technical day, ~7 entities)
 
 ## Intent and why
 
@@ -8,9 +8,13 @@ On 1 December the user leads a hands-on day with about 7 Colombian institutions 
 
 The user needs to learn, in the first minutes of the day, **which integration model each entity will use and what blocks it**, so the support team knows where to help, and each entity needs to learn at once **what it must have ready** for its model. Today that knowledge is spread over four guides and a survey; nobody can see all 7 entities at a glance.
 
+## Revision (2026-11-28): answers return by code, not through a shared store
+
+The artifact runtime's shared database only admits writers who belong to the owner's organization, or who the owner invites by email as editors; an outside visitor never writes, and a signed-out one has no data at all (`db.d.ts`). The entities are outside the owner's organization and may have no claude.ai account, so a page that saves their answers into a shared store cannot work for them. The page therefore **runs entirely in the browser and needs no capability**: the entity fills it in, sees its result, and copies a **response code** (compact, versioned, text) that it sends back through any channel the room uses (a chat group, email, paper). The operator pastes the codes into the dashboard view of the same page. The same HTML file also works opened from disk, offline except for YAML parsing, as the fallback if the link cannot be opened.
+
 ## What gets built
 
-One **single-link page** (a published artifact) that each entity fills in **in the room, at 8:30, in about 10 minutes, for itself**, plus an **operator dashboard** that only the user sees.
+One **single-file page** (published as an artifact, and kept as an HTML file) that each entity fills in **in the room, at 8:30, in about 10 minutes, for itself**, and an **operator view** in the same page (`#operador`) where the user pastes the entities' response codes.
 
 ### Integration models offered (always secure; no model leaves an API exposed)
 
@@ -29,7 +33,7 @@ The **directly exposed API** model is deliberately not offered (decision by the 
 2. Where the data lives: database (engine, version), existing REST API (OpenAPI?), X-Road, nothing yet.
 3. The page proposes a model from the answers; the entity confirms.
 4. Model-specific technical questions (below). Answers are states ("has / does not have / not sure"), never secrets.
-5. Result screen: the model, **what the entity must have ready** (its requirement list), **what the network team does for it**, and the warnings found. Printable.
+5. Result screen: the model, **what the entity must have ready** (its requirement list), **what the network team does for it**, and the warnings found, with its **response code** and a Copy button. The page offers no print button (the viewer's frame blocks it); the result is copied or photographed.
 
 ### Requirements per model (source: kit `providers.md`, `bootcamp-survey.md`, portal `entities.md`, spike S-5)
 
@@ -48,15 +52,15 @@ Warning signs from the survey are red the moment the entity answers: Oracle olde
 
 The entity can drop its OpenAPI file into the page and see at once which rules fail: operations without `operationId`, duplicates, identifiers in the query string, external `$ref`, missing success responses. It runs **in the browser**; the file is not sent anywhere or stored. It reuses the portal's rules (see `apps/api` contract validation) so a pass here means a pass at registration. Help text explains `operationId` and how to add it per framework.
 
-### Operator dashboard (user only)
+### Operator view
 
-One row per entity: model, state, red/yellow items, who needs help, last update. Filter by model. Export to CSV or print. Shows nothing for entities that have not answered.
+A text box takes one or many response codes. One row per entity: model, state, red/yellow items, who needs help, when it was received. A code from an entity already listed replaces its row. Filter by model. Copy as CSV. Rows are kept in the operator's browser (localStorage) so a reload does not lose them, and a Clear button empties them. Entities do not see the operator view's rows because the page holds only what is pasted into it.
 
 ## Goals
 
 - Every entity leaves the first 30 minutes with a model and a requirements list.
 - The user sees all 7 entities' blockers on one screen, in real time.
-- The same page works projected and filled in by the user, if entities cannot open it.
+- The same page works projected and filled in by the user, or from a file, if entities cannot open the link.
 
 ## Non-goals
 
@@ -68,19 +72,20 @@ One row per entity: model, state, red/yellow items, who needs help, last update.
 
 - Collecting secrets, internal IPs, connection strings or passwords.
 - Promising a model the kit cannot deliver on the day (X-Road without a real environment; SOAP-only entities).
-- One entity seeing another's answers.
+- One entity seeing another's answers (the page holds only what its user typed or pasted).
 
 ## Constraints
 
 - Spanish only (the audience is Colombian); the page is a standalone artifact, not part of the portal, so the portal's i18n rule does not apply.
 - Must work on a phone or a laptop, with WCAG 2.1 AA contrast and keyboard use.
-- Needs saved shared state and an owner-only view; the artifact runtime's capabilities decide how (to load `artifact-capabilities` at build time).
-- Entities must be able to open the link without an account: the user has to share it that way; the tool cannot change sharing.
+- No shared store (see Revision): the page declares no runtime capability.
+- Entities must be able to open the link; whether they need a claude.ai account depends on how the owner shares it, which the tool cannot change. The HTML file is the fallback.
+- The response code carries names and states only, never secrets, and is not signed: the operator sees what an entity pasted, not proof of who sent it.
 - Deadline: ready and tested by Monday 2026-11-30.
 
 ## Approaches considered
 
-- **A. Single-link page with live dashboard** (chosen by the user).
+- **A. Single-link page with live dashboard** (chosen by the user). Revised: the live shared store is not available to outside viewers, so the dashboard fills from pasted response codes.
 - **B. Same page operated by the user on the projector.** Kept as the fallback, no extra work. Costs 30-40 minutes of the opening session.
 - **C. Generic form (Google Forms or similar).** Rejected: no per-model requirements, no traffic light, no dashboard.
 
