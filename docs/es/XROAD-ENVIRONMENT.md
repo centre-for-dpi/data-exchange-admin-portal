@@ -31,7 +31,7 @@ Caracteres de cada parte de un identificador: letras, dígitos, espacio y `. _ -
 
 | Qué | Detalle |
 | :-- | :-- |
-| El certificado de cliente X-Road del gateway | PEM, solo la parte pública. Sujeto `CN=<nombre del cliente del gateway>.xroad`, emitido por la CA de la red, solo para autenticación de cliente TLS. La llave privada nunca sale del gateway |
+| El certificado de cliente X-Road del gateway | PEM, solo la parte pública. Sujeto `CN=<nombre del cliente del gateway>.xroad`, emitido por la CA de la red, solo para autenticación de cliente TLS. La llave privada nunca sale del gateway. El equipo DEN lo extrae con `sudo ./install.sh xroad cert --out gateway-xroad.pem` en cuanto las filas 1 a 3 están configuradas, antes de publicar ninguna API por X-Road |
 | La dirección de salida del gateway | Para el cortafuegos del Security Server, si filtra |
 | Un contacto | Para los cambios de certificado |
 

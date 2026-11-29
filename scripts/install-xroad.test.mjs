@@ -79,7 +79,7 @@ describe('install.sh xroad', { timeout: 30_000 }, () => {
     expect(valueIn(r.env, 'DEN_XROAD_CA_FILE')).toBe(`${r.dir}/xroad/ss-ca.pem`);
     expect(existsSync(join(r.dir, 'xroad', 'ss-ca.pem'))).toBe(true);
     expect(r.stdout).toContain('dc up -d --wait --wait-timeout 300 api');
-    expect(r.stdout).toContain('CN=den-gateway.xroad');
+    expect(r.stdout).toContain('xroad cert --out');
   });
 
   it('refuses a URL that is not https, a client without four parts, and a file that is no certificate', () => {
@@ -103,6 +103,17 @@ describe('install.sh xroad', { timeout: 30_000 }, () => {
     );
     expect(notPem.status).toBe(1);
     expect(notPem.env).not.toContain('DEN_XROAD_SECURITY_SERVER_URL=');
+  });
+
+  it('prints the gateway certificate through the API container, into a file on request', () => {
+    const r = run((dir) => `cert --out ${dir}/gateway.pem --chain`);
+    expect(r.status).toBe(0);
+    const saved = readFileSync(join(r.dir, 'gateway.pem'), 'utf8');
+    expect(saved).toContain(
+      'dc exec -T api node --enable-source-maps dist/admin/xroad-cert-cli.js --chain',
+    );
+    expect(r.stdout).toContain('gateway.pem');
+    expect(run(() => 'cert --out').status).toBe(1);
   });
 
   it('shows what is set, and `off` clears it', () => {

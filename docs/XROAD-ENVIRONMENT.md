@@ -31,7 +31,7 @@ Characters in any identifier part: letters, digits, space and `. _ - : ~`, 1 to 
 
 | What | Detail |
 | :-- | :-- |
-| The gateway's X-Road client certificate | PEM, public part only. Subject `CN=<gateway client name>.xroad`, issued by the network CA, TLS client authentication only. The private key never leaves the gateway |
+| The gateway's X-Road client certificate | PEM, public part only. Subject `CN=<gateway client name>.xroad`, issued by the network CA, TLS client authentication only. The private key never leaves the gateway. The DEN team extracts it with `sudo ./install.sh xroad cert --out gateway-xroad.pem` as soon as rows 1 to 3 are configured, before any API is published on X-Road |
 | The gateway's egress address | For the Security Server's firewall, if it filters |
 | A contact | For certificate changes |
 

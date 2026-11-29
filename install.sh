@@ -27,9 +27,10 @@
 #   sudo ./install.sh demo-users list|disable [--reason "..."] [--yes]
 #                                  # the seed's demo users: disable them (Keycloak and portal,
 #                                  # audited) once your own people have their platform roles
-#   sudo ./install.sh xroad [show|off|set [--url U] [--client C] [--ca FILE]]
+#   sudo ./install.sh xroad [show|cert [--out FILE]|off|set [--url U] [--client C] [--ca FILE]]
 #                                  # the operator's X-Road Security Server as an upstream: URL,
-#                                  # the gateway's client identifier and the server's CA (docs/XROAD-ENVIRONMENT.md)
+#                                  # the gateway's client identifier and the server's CA (docs/XROAD-ENVIRONMENT.md);
+#                                  # `cert` prints the gateway's certificate for the operator to register
 #   sudo ./install.sh realms       # the realm files' settings on the existing realms (update
 #                                  # runs it): login flow, policies, 60-minute verification link,
 #                                  # the citizen app's client
@@ -951,6 +952,20 @@ cmd_xroad() {
       [[ -f $(env_get DEN_XROAD_CA_FILE) ]] && openssl x509 -in "$(env_get DEN_XROAD_CA_FILE)" -noout -subject -enddate | sed 's/^/    /'
       return 0
       ;;
+    cert)
+      # The gateway's client certificate for the Security Server (public part): the operator
+      # registers it there before any API is published on X-Road. Issued now if there is none.
+      shift
+      local out=''
+      [[ ${1:-} == --out ]] && { out=${2:-}; [[ -n $out ]] || fail "Uso: sudo ./install.sh xroad cert [--out archivo.pem] [--chain]"; shift 2; }
+      if [[ -n $out ]]; then
+        dc exec -T api node --enable-source-maps dist/admin/xroad-cert-cli.js "$@" >"$out"
+        ok "Certificado guardado en $out. Se lo entregas al operador del Security Server (solo la parte pública)."
+      else
+        dc exec -T api node --enable-source-maps dist/admin/xroad-cert-cli.js "$@"
+      fi
+      return 0
+      ;;
     off)
       env_set DEN_XROAD_SECURITY_SERVER_URL ''; env_set DEN_XROAD_CLIENT ''
       env_set DEN_XROAD_SECURITY_SERVER_CA ''; env_set DEN_XROAD_CA_FILE ''
@@ -960,7 +975,7 @@ cmd_xroad() {
       ;;
     '' | --*) ;;
     set) shift ;;
-    *) fail "Uso: sudo ./install.sh xroad [show | off | set [--url <URL>] [--client <instancia/clase/código/subsistema>] [--ca <archivo PEM>]]" ;;
+    *) fail "Uso: sudo ./install.sh xroad [show | cert [--out archivo] | off | set [--url <URL>] [--client <instancia/clase/código/subsistema>] [--ca <archivo PEM>]]" ;;
   esac
   while (($#)); do
     case $1 in
@@ -994,7 +1009,7 @@ cmd_xroad() {
   dc up -d --wait --wait-timeout 300 api
   ok "X-Road configurado de este lado: $client → ${url%/}"
   info "Falta, en el portal: registrar el miembro X-Road de cada entidad proveedora (consola del operador)."
-  info "Falta, en el Security Server: registrar el certificado del gateway (CN=$(env_get DEN_GATEWAY_CLIENT_NAME).xroad) como TLS interno del subsistema."
+  info "Falta, en el Security Server: registrar el certificado del gateway como TLS interno del subsistema. Sácalo con: sudo ./install.sh xroad cert --out gateway-xroad.pem"
 }
 
 cmd_otp() {
