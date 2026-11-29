@@ -8,6 +8,7 @@ pnpm-lock.yaml
 # Authored documentation keeps its own formatting
 *.md
 docs/guides/*.html
+docs/bootcamp/site/*.html
 docs/es/guides/*.html
 docs/site/**/*.html
 

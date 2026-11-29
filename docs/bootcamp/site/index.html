@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Registro de integración · Jornada técnica CORE</title>
+<style>
+/* Layout: one column, a step at a time, a quiet header; the semaphore is the only loud colour. */
+:root {
+  --bg: #f5f7f8; --surface: #ffffff; --ink: #15212a; --muted: #4d5d68; --line: #cfd8dd;
+  --accent: #0a6a84; --accent-ink: #ffffff; --focus: #0a6a84;
+  --red: #a8201a; --red-bg: #fbe9e7; --amber: #7a4f00; --amber-bg: #fff3d6; --green: #1b6b3a; --green-bg: #e3f3e8;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f171c; --surface: #17222a; --ink: #e8eef1; --muted: #a3b2bb; --line: #2f424d;
+    --accent: #5ec2de; --accent-ink: #06222b; --focus: #5ec2de;
+    --red: #ff9b92; --red-bg: #3a1c1a; --amber: #ffcf70; --amber-bg: #3a2c10; --green: #8fdca8; --green-bg: #14301f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f171c; --surface: #17222a; --ink: #e8eef1; --muted: #a3b2bb; --line: #2f424d;
+  --accent: #5ec2de; --accent-ink: #06222b; --focus: #5ec2de;
+  --red: #ff9b92; --red-bg: #3a1c1a; --amber: #ffcf70; --amber-bg: #3a2c10; --green: #8fdca8; --green-bg: #14301f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body); }
+.wrap { max-width: 46rem; margin: 0 auto; padding-block: 1.5rem 4rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+header.top .kicker { font: 600 .78rem/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header.top .where { font-size: .9rem; color: var(--muted); }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; margin: 0 0 .5rem; }
+h1 { font-size: 1.7rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.1rem; }
+p { margin: 0 0 .75rem; max-width: 65ch; }
+.muted { color: var(--muted); }
+.notice { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); padding: .75rem 1rem; border-radius: 4px; margin: 0 0 1.25rem; }
+.progress { font: 600 .85rem var(--font-body); color: var(--muted); margin: 0 0 .5rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 1.25rem; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; min-width: 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
+.help { color: var(--muted); font-size: .9rem; margin: 0 0 .5rem; }
+.opt { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); margin-bottom: .4rem; cursor: pointer; }
+.opt:hover { border-color: var(--accent); }
+.opt input { margin-top: .3rem; accent-color: var(--accent); }
+label.field { display: block; font-weight: 600; margin-bottom: .25rem; }
+input[type=text], textarea { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: .55rem .7rem; }
+textarea { min-height: 7rem; font-family: var(--font-mono); font-size: .85rem; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+button, .btn { font: 600 1rem var(--font-body); padding: .65rem 1.1rem; border-radius: 4px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+button.secondary, .btn.secondary { background: transparent; color: var(--accent); }
+a.btn { display: inline-block; text-decoration: none; }
+button:disabled { opacity: .55; cursor: default; }
+.flag { display: flex; gap: .6rem; padding: .6rem .8rem; border-radius: 4px; margin-bottom: .4rem; border: 1px solid; }
+.flag.red { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+.flag.yellow { background: var(--amber-bg); color: var(--amber); border-color: var(--amber); }
+.flag.green { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+.flag b { white-space: nowrap; }
+.flag span { color: var(--ink); }
+ul.list { margin: 0 0 1rem; padding-left: 1.2rem; max-width: 65ch; } ul.list li { margin-bottom: .3rem; }
+.model { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 1rem; margin-bottom: 1.25rem; }
+.code { font: .8rem/1.4 var(--font-mono); word-break: break-all; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: .6rem; max-height: 9rem; overflow: auto; margin: 0 0 .5rem; }
+.status { min-height: 1.5rem; margin-top: .5rem; font-weight: 600; }
+details.tool { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: .6rem .9rem; margin-bottom: 1.25rem; }
+details.tool summary { cursor: pointer; font-weight: 600; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 38rem; }
+th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+footer a { color: var(--accent); }
+.hp { position: absolute; left: -9999px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="kicker">Red de intercambio de datos · Jornada técnica CORE</span>
+    <span class="where">1 de diciembre de 2026</span>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <footer>
+    Esta página solo recoge estados y nombres. No escriba contraseñas, direcciones internas ni cadenas de conexión.
+    <a href="#operador" id="op-link">Vista de operador</a>
+  </footer>
+</div>
+
+<!-- Netlify detects this form at deploy time; the page posts to it with fetch. -->
+<form name="intake" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="intake">
+  <input name="bot-field"><input name="entidad"><input name="responsable"><input name="contacto">
+  <input name="modelo"><input name="rojas"><input name="amarillas"><textarea name="resumen"></textarea><textarea name="codigo"></textarea>
+</form>
+
+<script id="logic">
+"use strict";
+/* ===== Pure logic: no DOM. Tested in scripts/bootcamp-intake.test.mjs ===== */
+
+var CODE_VERSION = 1;
+
+var MODELS = {
+  completo: {
+    label: "Completo: APIs instantáneas sobre su base de datos",
+    summary: "Su entidad tiene los datos en una base de datos y no tiene una API. El nodo del kit genera las APIs a partir de vistas de solo lectura y se conecta a la red por un túnel cifrado que su entidad abre hacia afuera.",
+    requirements: [
+      "Un servidor dedicado al nodo: Ubuntu Server 22.04 o 24.04 LTS (físico o virtual, amd64 o arm64), 1 vCPU, 1 GB de RAM y 5 GB de disco. Si solo tienen Windows Server, una máquina virtual con Ubuntu.",
+      "Docker Engine (si falta, el instalador lo instala desde el repositorio oficial de Docker; el Docker de snap no sirve). Hora sincronizada por NTP. Acceso root o sudo para el equipo de infraestructura.",
+      "Salida a internet: UDP 51820 hacia el gateway (es el túnel; no pasa por un proxy HTTP) y TCP 443 hacia el portal y el gateway. No se abre ningún puerto de entrada.",
+      "Motor de base de datos probado con el kit: Oracle 11g XE, 21c XE y 23ai; SQL Server 2019 (se acepta 2016 o posterior); PostgreSQL 17; MySQL 8.4. Otra versión se anota con su número exacto y se prueba antes de instalar.",
+      "Que el DBA pueda crear una vista con solo las columnas que se van a compartir y un usuario de solo lectura con SELECT únicamente sobre esa vista. Sin eso no se puede instalar. Es preferible apuntar a una réplica de lectura.",
+      "Por cada consulta: la tabla o vista de origen, la columna llave y su tipo, si la llave identifica a una persona (y con qué tipo de documento), cuántas filas devuelve como máximo y cuántas consultas por día se esperan. La llave debe ser única.",
+      "Las columnas binarias, XML, JSON o geográficas no se publican: se convierten en la vista."
+    ],
+    weDo: [
+      "Instalamos y enrolamos el nodo con ustedes y generamos las APIs y su contrato OpenAPI desde las vistas.",
+      "Registramos la entidad en el portal, publicamos la API con su sandbox (datos sintéticos) y la llevamos a revisión.",
+      "Probamos la llamada de punta a punta con otra entidad participante."
+    ]
+  },
+  canal: {
+    label: "Canal: el nodo conecta sus APIs propias",
+    summary: "Su entidad ya tiene APIs REST. El nodo solo aporta el canal seguro: abre un túnel cifrado hacia afuera y entrega las consultas a su API, que sigue siendo interna.",
+    requirements: [
+      "Una API REST propia, alcanzable desde el servidor del nodo por una URL interna. La API no necesita salir a internet: el nodo es su única puerta a la red.",
+      "Un contrato OpenAPI 3 que cumpla las reglas de la red: un operationId en cada operación y sin repetir; al menos una respuesta de éxito por operación; solo referencias $ref locales (#/...); sin identificadores en el query string (los números de documento van en la ruta o en el cuerpo de un POST); en datos personales, x-den-data-subject en cada operación.",
+      "La credencial que su API exige, si la exige (cabecera, usuario y contraseña, o certificado de cliente). El nodo la agrega y nunca sale de su entidad.",
+      "Un servicio de pruebas (sandbox) con datos sintéticos, publicado por el mismo nodo (recomendado).",
+      "Un servidor dedicado al nodo: Ubuntu Server 22.04 o 24.04 LTS, 1 vCPU, 1 GB de RAM y 5 GB de disco, Docker Engine (no el de snap), hora sincronizada.",
+      "Salida a internet: UDP 51820 hacia el gateway (el túnel; no pasa por proxy HTTP) y TCP 443 hacia el portal y el gateway. No se abre ningún puerto de entrada."
+    ],
+    weDo: [
+      "Instalamos y enrolamos el nodo con ustedes y registramos el servicio en él.",
+      "Revisamos el contrato OpenAPI con ustedes y registramos la API en el portal con su sandbox.",
+      "Probamos la llamada de punta a punta con otra entidad participante."
+    ]
+  },
+  xroad: {
+    label: "X-Road (exploratorio)",
+    summary: "Su entidad ya publica servicios en X-Road. El gateway los alcanza a través del Security Server del operador. Este camino todavía no se ha probado contra un Security Server real: hoy se deja el registro de su entidad y la validación se hace cuando el operador conecte su ambiente.",
+    requirements: [
+      "Su entidad es miembro de X-Road y sus servicios están publicados como REST (protocolo PR-REST 1.0.4).",
+      "Su miembro X-Road (clase y código) lo registra el operador en el portal. El miembro del identificador del servicio debe ser el de su entidad.",
+      "Cada parte del identificador del servicio: de 1 a 255 caracteres, sin / % ? # $.",
+      "Dar acceso, en su Security Server, al subsistema del operador (el gateway) sobre los servicios que se van a compartir.",
+      "Un servicio de pruebas en X-Road para validar el enlace, con una persona de su entidad que administre el Security Server durante la validación."
+    ],
+    weDo: [
+      "Registramos su miembro X-Road en el portal y dejamos listo el lado del gateway.",
+      "Validamos el enlace cuando el operador conecte su Security Server de pruebas. No se promete resultado el mismo día."
+    ]
+  },
+  consumidor: {
+    label: "Solo consumidor",
+    summary: "Su entidad solo necesita consultar datos de otras entidades. Crea una aplicación en el portal, solicita acceso declarando una finalidad y llama a través del gateway con un certificado propio.",
+    requirements: [
+      "Un sistema que pueda hacer llamadas HTTPS con certificado de cliente (mTLS): cualquier lenguaje moderno sirve (curl, Java, .NET, Python, Node).",
+      "Salida a internet por TCP 443 hacia el portal y el gateway.",
+      "openssl en el servidor, para generar la llave privada y la solicitud de certificado. La llave privada nunca sale de su servidor.",
+      "Un lugar seguro para el secreto de la aplicación y la llave: nunca en el código ni en un repositorio.",
+      "Enviar en cada llamada la cabecera X-DEN-End-User con el funcionario que hace la consulta (se guarda solo como hash) y la finalidad aprobada en X-DEN-Purpose."
+    ],
+    weDo: [
+      "Los acompañamos a crear la aplicación, a generar el certificado y a pedir acceso en el sandbox.",
+      "Hacemos la primera llamada con ustedes contra una API de otra entidad participante."
+    ]
+  },
+  requiere_trabajo_previo: {
+    label: "Requiere trabajo previo",
+    summary: "Con lo que nos cuenta, el kit todavía no puede conectar sus datos. Esto no es un no: es la lista exacta de lo que falta para poder hacerlo.",
+    requirements: [],
+    weDo: [
+      "Definimos con ustedes el plan para llegar a un modelo (qué falta, quién lo hace y para cuándo).",
+      "Hoy les mostramos el sandbox y pueden participar como consumidores."
+    ]
+  }
+};
+
+var COMMON_REQUIREMENTS = [
+  "Dos personas designadas con acto formal en PDF: el responsable de los datos (data_steward) y el responsable técnico (api_publisher). Cada persona necesita su propio correo institucional.",
+  "Una aplicación autenticadora (TOTP) en el teléfono del administrador de la entidad y del responsable de los datos, para el segundo factor.",
+  "Un caso de uso definido: qué dato, para qué finalidad, con qué base legal y entre qué entidades."
+];
+
+var YN = [["si", "Sí"], ["no", "No"], ["nose", "No sé"]];
+
+var QUESTIONS = [
+  { id: "entidad", section: "entidad", type: "text", required: true, text: "Nombre de la entidad" },
+  { id: "responsable", section: "entidad", type: "text", text: "Persona responsable técnica" },
+  { id: "contacto", section: "entidad", type: "text", text: "Correo institucional o teléfono de contacto" },
+
+  { id: "provide", section: "rol", type: "choice", text: "¿Su entidad va a publicar datos para otras entidades?", options: [["si", "Sí, publicar datos"], ["no", "No, solo consultar datos de otras entidades"]] },
+  { id: "source", section: "rol", type: "choice", text: "¿Dónde están hoy esos datos?", showIf: function (a) { return a.provide === "si"; },
+    options: [["bd", "En una base de datos, y no tengo una API"], ["api", "Ya tengo una API que entrega esos datos"], ["xroad", "Ya los publico como servicios en X-Road"], ["ninguno", "Todavía no están organizados o no sé"]] },
+  { id: "apiKind", section: "rol", type: "choice", text: "¿Qué tipo de API tiene?", showIf: function (a) { return a.provide === "si" && a.source === "api"; },
+    options: [["rest", "REST (JSON sobre HTTP)"], ["soap", "SOAP"], ["otro", "Otro o no sé"]] },
+  { id: "consume", section: "rol", type: "choice", text: "¿Su entidad también va a consultar datos de otras entidades?", showIf: function (a) { return a.provide === "si"; }, options: YN.slice(0, 2) },
+
+  { id: "udp", section: "red", type: "choice", models: ["completo", "canal"], text: "¿El servidor del nodo puede salir a internet por UDP 51820?",
+    help: "Es el túnel cifrado y no pasa por un proxy HTTP. Pregunte al equipo de redes: es lo que más a menudo bloquea una instalación.",
+    options: [["abierto", "Sí, está abierto"], ["bloqueado", "No, está bloqueado"], ["nose", "No sé"]] },
+  { id: "outbound443", section: "red", type: "choice", models: ["completo", "canal", "consumidor"], text: "¿El servidor puede salir a internet por TCP 443 (HTTPS)?", options: YN },
+  { id: "os", section: "red", type: "choice", models: ["completo", "canal"], text: "¿Qué sistema operativo tendría el servidor del nodo?",
+    options: [["ubuntu", "Ubuntu Server 22.04 o 24.04"], ["otro_linux", "Otro Linux"], ["solo_windows", "Solo tenemos Windows Server"], ["nose", "No sé"]] },
+  { id: "vm", section: "red", type: "choice", models: ["completo", "canal"], text: "¿Pueden crear una máquina virtual con Ubuntu?", showIf: function (a) { return a.os === "solo_windows"; }, options: YN },
+  { id: "serverReady", section: "red", type: "choice", models: ["completo", "canal"], text: "¿Tienen o pueden tener en este momento un servidor con 1 vCPU, 1 GB de RAM y 5 GB de disco, con acceso root o sudo y la hora sincronizada?", options: YN },
+  { id: "proxy", section: "red", type: "choice", models: ["completo", "canal"], text: "¿La salida a internet pasa por un proxy corporativo?", options: YN },
+
+  { id: "engine", section: "datos", type: "choice", models: ["completo"], text: "¿Qué motor de base de datos tiene?",
+    options: [["oracle", "Oracle"], ["sqlserver", "SQL Server"], ["postgresql", "PostgreSQL"], ["mysql", "MySQL"], ["otro", "Otro"]] },
+  { id: "engineVersion", section: "datos", type: "text", models: ["completo"], text: "Versión exacta del motor", help: "Oracle: SELECT product, version FROM product_component_version;  SQL Server: SELECT @@VERSION;  PostgreSQL: SELECT version();  MySQL: SELECT VERSION();" },
+  { id: "dbOracleOlder", section: "datos", type: "choice", models: ["completo"], text: "¿Es una versión de Oracle anterior a 11g?", showIf: function (a) { return a.engine === "oracle"; }, options: YN },
+  { id: "dbaCanCreateView", section: "datos", type: "choice", models: ["completo"], text: "¿El DBA puede crear una vista y un usuario de solo lectura con SELECT solo sobre esa vista?", help: "Es la condición para instalar. Si la base de datos pertenece a un proveedor externo, puede no ser posible.", options: YN },
+  { id: "keyUnique", section: "datos", type: "choice", models: ["completo"], text: "La columna por la que se consulta (la llave), ¿identifica una sola fila?", options: YN },
+  { id: "replica", section: "datos", type: "choice", models: ["completo"], text: "¿Existe una réplica de lectura de la base de datos?", options: YN },
+  { id: "dataWhat", section: "datos", type: "text", models: ["completo", "canal", "xroad"], text: "¿Qué dato publicaría y quién lo consultaría?" },
+
+  { id: "hasOpenApi", section: "api", type: "choice", models: ["canal"], text: "¿Su API tiene un contrato OpenAPI 3?", options: YN },
+  { id: "operationIds", section: "api", type: "choice", models: ["canal"], text: "¿Cada operación del contrato tiene un operationId único?", help: "Es el nombre con el que la red autoriza cada operación. Puede revisar su archivo abajo.", options: YN, showIf: function (a) { return a.hasOpenApi === "si"; } },
+  { id: "authType", section: "api", type: "choice", models: ["canal"], text: "¿Cómo se autentica su API?", options: [["ninguna", "No exige credencial"], ["cabecera", "Cabecera (token o llave)"], ["basico", "Usuario y contraseña"], ["certificado", "Certificado de cliente"], ["nose", "No sé"]] },
+  { id: "internalOnly", section: "api", type: "choice", models: ["canal"], text: "¿La API solo es alcanzable desde la red interna?", options: YN },
+  { id: "sandbox", section: "api", type: "choice", models: ["canal", "completo"], text: "¿Pueden tener un servicio de pruebas con datos sintéticos?", options: YN },
+
+  { id: "xroadMember", section: "xroad", type: "choice", models: ["xroad"], text: "¿Su entidad es miembro de X-Road?", options: YN },
+  { id: "xroadRest", section: "xroad", type: "choice", models: ["xroad"], text: "¿Sus servicios en X-Road son REST?", options: YN },
+  { id: "xroadTest", section: "xroad", type: "choice", models: ["xroad"], text: "¿Tienen un ambiente o un servicio de pruebas en X-Road?", options: YN },
+
+  { id: "mtls", section: "consumo", type: "choice", models: ["consumidor"], text: "¿El sistema que consultará puede hacer llamadas HTTPS con certificado de cliente?", options: YN },
+  { id: "officialId", section: "consumo", type: "choice", models: ["consumidor"], text: "¿Puede enviar con cada consulta la identificación del funcionario que la hace?", options: YN },
+
+  { id: "emailInst", section: "general", type: "choice", models: ["completo", "canal", "xroad", "consumidor"], text: "¿Las personas que van a usar el portal tienen correo institucional propio?", options: YN },
+  { id: "designationAct", section: "general", type: "choice", models: ["completo", "canal", "xroad"], text: "¿Tienen el acto formal que designa al responsable de los datos y al responsable técnico?", options: YN },
+  { id: "legalBasis", section: "general", type: "choice", models: ["completo", "canal", "xroad"], text: "¿El caso de uso tiene definida su base legal y su finalidad?", options: YN },
+  { id: "useCase", section: "general", type: "text", text: "Describa en una línea el caso de uso que quiere probar" }
+];
+
+var SECTIONS = [
+  ["entidad", "Su entidad"], ["rol", "Qué quiere hacer"], ["red", "Servidor y red"], ["datos", "Sus datos"],
+  ["api", "Su API"], ["xroad", "X-Road"], ["consumo", "Consumo"], ["general", "Personas y caso de uso"]
+];
+
+function suggestModel(a) {
+  if (a.provide === "no") return "consumidor";
+  if (a.provide !== "si") return null;
+  if (a.source === "bd") return "completo";
+  if (a.source === "xroad") return "xroad";
+  if (a.source === "api") return a.apiKind === "rest" ? "canal" : (a.apiKind ? "requiere_trabajo_previo" : null);
+  if (a.source === "ninguno") return "requiere_trabajo_previo";
+  return null;
+}
+
+/* A question is visible when its model matches (if it names models) and its showIf holds. */
+function visibleQuestions(a, model) {
+  return QUESTIONS.filter(function (q) {
+    if (q.models && model && q.models.indexOf(model) < 0 && !(q.models.indexOf("consumidor") >= 0 && a.consume === "si" && model !== "consumidor")) return false;
+    if (q.models && !model && q.section !== "entidad") return false;
+    return q.showIf ? q.showIf(a) : true;
+  });
+}
+
+function flag(level, id, text) { return { level: level, id: id, text: text }; }
+var val = function (a, f) { return a[f] || "nose"; };
+
+function ynRule(id, models, field, noLevel, noText, noseText) {
+  return { id: id, models: models, check: function (a) {
+    var v = val(a, field);
+    if (v === "no") return flag(noLevel, id, noText);
+    if (v === "nose") return flag("yellow", id, noseText || ("Por confirmar: " + noText));
+    return null;
+  } };
+}
+
+var FLAG_RULES = [
+  { id: "udp", models: ["completo", "canal"], check: function (a) {
+    var v = val(a, "udp");
+    if (v === "bloqueado") return flag("red", "udp", "La salida por UDP 51820 está bloqueada. Sin ese túnel el nodo no se puede conectar: hay que pedir una excepción al equipo de redes.");
+    if (v === "nose") return flag("yellow", "udp", "Falta confirmar con redes que la salida por UDP 51820 está abierta.");
+    return null;
+  } },
+  ynRule("outbound443", ["completo", "canal", "consumidor"], "outbound443", "red", "El servidor no puede salir por TCP 443 hacia el portal y el gateway.", "Falta confirmar la salida por TCP 443."),
+  { id: "os", models: ["completo", "canal"], check: function (a) {
+    var v = val(a, "os");
+    if (v === "solo_windows") {
+      if (a.vm === "no") return flag("red", "os", "Solo hay Windows Server y no se puede crear una máquina virtual con Ubuntu: el nodo necesita Linux.");
+      if (!a.vm || a.vm === "nose") return flag("yellow", "os", "Solo hay Windows Server: falta confirmar si se puede crear una máquina virtual con Ubuntu.");
+      return null;
+    }
+    if (v === "nose") return flag("yellow", "os", "Falta confirmar el sistema operativo del servidor del nodo.");
+    return null;
+  } },
+  ynRule("serverReady", ["completo", "canal"], "serverReady", "yellow", "Todavía no hay un servidor con los recursos mínimos y acceso root.", "Falta confirmar que habrá un servidor con los recursos mínimos."),
+  { id: "engine", models: ["completo"], check: function (a) {
+    return a.engine === "otro" ? flag("yellow", "engine", "Motor de base de datos fuera de la lista probada: hay que anotar la versión exacta y probarlo antes de instalar.") : null;
+  } },
+  { id: "dbOracleOlder", models: ["completo"], check: function (a) {
+    if (a.engine !== "oracle") return null;
+    var v = val(a, "dbOracleOlder");
+    if (v === "si") return flag("red", "dbOracleOlder", "Oracle anterior a 11g: no está soportado por el kit.");
+    if (v === "nose") return flag("yellow", "dbOracleOlder", "Falta confirmar que la versión de Oracle es 11g o posterior.");
+    return null;
+  } },
+  ynRule("dbaCanCreateView", ["completo"], "dbaCanCreateView", "red", "El DBA no puede crear la vista y el usuario de solo lectura: es la condición para instalar el modo completo.", "Falta confirmar con el DBA que puede crear la vista y el usuario de solo lectura."),
+  ynRule("keyUnique", ["completo"], "keyUnique", "red", "La llave de consulta no es única: cada consulta tiene que devolver una fila identificable.", "Falta confirmar que la llave de consulta es única."),
+  { id: "hasOpenApi", models: ["canal"], check: function (a) {
+    var v = val(a, "hasOpenApi");
+    if (v === "no") return flag("yellow", "hasOpenApi", "No tiene contrato OpenAPI: hay que generarlo desde su framework o escribirlo antes de registrar la API.");
+    if (v === "nose") return flag("yellow", "hasOpenApi", "Falta confirmar si la API tiene contrato OpenAPI.");
+    return null;
+  } },
+  { id: "operationIds", models: ["canal"], check: function (a) {
+    if (a.hasOpenApi !== "si") return null;
+    var v = val(a, "operationIds");
+    if (v === "no") return flag("yellow", "operationIds", "Faltan operationId en el contrato: se agregan a mano, uno por operación, sin repetir.");
+    if (v === "nose") return flag("yellow", "operationIds", "Falta confirmar que cada operación tiene su operationId.");
+    return null;
+  } },
+  { id: "openapiErrors", models: ["canal"], check: function (a) {
+    var n = Number(a.openapiErrors);
+    return n > 0 ? flag("yellow", "openapiErrors", "La verificación rápida del OpenAPI encontró " + n + (n === 1 ? " problema" : " problemas") + ".") : null;
+  } },
+  ynRule("sandbox", ["canal", "completo"], "sandbox", "yellow", "No tiene un servicio de pruebas con datos sintéticos.", "Falta confirmar si habrá un servicio de pruebas."),
+  ynRule("xroadMember", ["xroad"], "xroadMember", "red", "La entidad no es miembro de X-Road.", "Falta confirmar que la entidad es miembro de X-Road."),
+  ynRule("xroadRest", ["xroad"], "xroadRest", "red", "Los servicios X-Road no son REST: el gateway solo habla REST (PR-REST).", "Falta confirmar que los servicios X-Road son REST."),
+  ynRule("xroadTest", ["xroad"], "xroadTest", "yellow", "No hay ambiente de pruebas en X-Road: la validación queda pendiente.", "Falta confirmar si hay ambiente de pruebas en X-Road."),
+  ynRule("mtls", ["consumidor"], "mtls", "red", "El sistema consultante no puede usar certificado de cliente (mTLS), que es obligatorio.", "Falta confirmar que el sistema puede usar certificado de cliente (mTLS)."),
+  ynRule("officialId", ["consumidor"], "officialId", "yellow", "El sistema no puede enviar la identificación del funcionario, que algunas APIs exigen.", "Falta confirmar si se puede enviar la identificación del funcionario."),
+  ynRule("emailInst", ["completo", "canal", "xroad", "consumidor"], "emailInst", "yellow", "Las personas que usarán el portal no tienen correo institucional propio.", "Falta confirmar los correos institucionales."),
+  ynRule("designationAct", ["completo", "canal", "xroad"], "designationAct", "yellow", "Falta el acto de designación del responsable de los datos y del responsable técnico.", "Falta confirmar el acto de designación."),
+  ynRule("legalBasis", ["completo", "canal", "xroad"], "legalBasis", "yellow", "El caso de uso no tiene definida su base legal.", "Falta confirmar la base legal del caso de uso.")
+];
+
+function missingWork(a) {
+  var list = [];
+  if (a.source === "api" && a.apiKind === "soap") {
+    list.push("Una capa REST sobre su servicio SOAP, con su contrato OpenAPI 3. El kit solo conecta APIs REST.");
+  } else if (a.source === "api") {
+    list.push("Confirmar si su API es REST. El kit solo conecta APIs REST con contrato OpenAPI 3.");
+  } else {
+    list.push("Identificar los datos que quiere publicar y dónde viven.");
+    list.push("Tener esos datos en una base de datos en la que el DBA pueda crear una vista y un usuario de solo lectura, o una API REST con contrato OpenAPI 3.");
+  }
+  list.push("Designar al responsable de los datos y al responsable técnico, y definir el caso de uso (dato, finalidad, base legal).");
+  return list;
+}
+
+function evaluate(a) {
+  var model = suggestModel(a);
+  var info = MODELS[model] || { label: "Por definir", summary: "Faltan respuestas para proponer un modelo.", requirements: [], weDo: [] };
+  var red = [], yellow = [];
+  FLAG_RULES.forEach(function (rule) {
+    var applies = rule.models.indexOf(model) >= 0 || (a.consume === "si" && rule.models.indexOf("consumidor") >= 0 && model !== "consumidor" && model !== "requiere_trabajo_previo");
+    if (!applies) return;
+    var f = rule.check(a);
+    if (f) (f.level === "red" ? red : yellow).push({ id: f.id, text: f.text });
+  });
+  var requirements = model === "requiere_trabajo_previo" ? missingWork(a) : info.requirements.concat(COMMON_REQUIREMENTS);
+  var extra = (a.consume === "si" && model !== "consumidor" && model !== "requiere_trabajo_previo") ? MODELS.consumidor.requirements : [];
+  return { model: model, label: info.label, summary: info.summary, requirements: requirements, extra: extra, weDo: info.weDo, red: red, yellow: yellow };
+}
+
+/* ===== Response code: DEN1.<base64url of JSON>~ ===== */
+function toBase64Url(text) {
+  var bytes = new TextEncoder().encode(text), bin = "";
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function fromBase64Url(text) {
+  var b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  var bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function encodeAnswers(a, sentAt) {
+  return "DEN1." + toBase64Url(JSON.stringify({ v: CODE_VERSION, a: a, t: sentAt || null })) + "~";
+}
+function decodeCode(text) {
+  var clean = String(text).replace(/\s+/g, "");
+  var m = /DEN1\.([A-Za-z0-9_-]+)~?/.exec(clean);
+  if (!m) return { ok: false, error: "El código está incompleto o no es de esta herramienta." };
+  var data;
+  try { data = JSON.parse(fromBase64Url(m[1])); } catch (e) { return { ok: false, error: "El código está incompleto o dañado: cópielo de nuevo completo." }; }
+  if (!data || typeof data !== "object" || data.v !== CODE_VERSION) return { ok: false, error: "Este código es de otra versión de la herramienta" + (data && data.v ? " (v" + data.v + ")" : "") + "." };
+  if (!data.a || typeof data.a !== "object") return { ok: false, error: "El código no trae respuestas." };
+  return { ok: true, answers: data.a, sentAt: data.t };
+}
+
+function entityKey(name) {
+  return String(name || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function mergeResponses(rows, text, now) {
+  var out = rows.slice(), added = 0, updated = 0, errors = [];
+  var clean = String(text).replace(/\s+/g, "");
+  var parts = clean.match(/DEN1\.[A-Za-z0-9_-]+~?/g) || [];
+  if (!parts.length && clean) errors.push("No encontré ningún código en el texto pegado.");
+  else if ((clean.match(/DEN1./g) || []).length > parts.length) errors.push("Un código está incompleto o dañado: cópielo de nuevo completo.");
+  parts.forEach(function (p) {
+    var r = decodeCode(p);
+    if (!r.ok) { errors.push(r.error); return; }
+    var key = entityKey(r.answers.entidad);
+    if (!key) { errors.push("Un código no trae el nombre de la entidad."); return; }
+    var ev = evaluate(r.answers);
+    var row = { key: key, entity: String(r.answers.entidad), lead: String(r.answers.responsable || ""), contact: String(r.answers.contacto || ""),
+      model: ev.model, label: ev.label, red: ev.red, yellow: ev.yellow, receivedAt: now || new Date().toISOString(), answers: r.answers };
+    var i = out.findIndex(function (x) { return x.key === key; });
+    if (i >= 0) { out[i] = row; updated++; } else { out.push(row); added++; }
+  });
+  return { rows: out, added: added, updated: updated, errors: errors };
+}
+
+/* ===== OpenAPI quick check: a subset of apps/api/src/apis/lint/openapi-lint.ts ===== */
+var ID_WORDS = ["id", "ids", "uuid", "doc", "num", "nro", "numero", "number"];
+var ID_PREFIXES = ["ident", "document"];
+function nameWords(name) {
+  return String(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).filter(Boolean).map(function (w) { return w.toLowerCase(); });
+}
+function isIdentifierLike(name) {
+  return nameWords(name).some(function (w) { return ID_WORDS.indexOf(w) >= 0 || ID_PREFIXES.some(function (p) { return w.indexOf(p) === 0; }); });
+}
+var HTTP_METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+var MAX_SPEC_BYTES = 5000000;
+
+function parseSpecText(text, yaml) {
+  var t = String(text || "").trim();
+  if (!t) return { ok: false, error: "El texto está vacío." };
+  if (t.length > MAX_SPEC_BYTES) return { ok: false, error: "El archivo es demasiado grande (máximo 5 MB)." };
+  var spec;
+  try { spec = JSON.parse(t); } catch (e) {
+    if (!yaml) return { ok: false, error: "No es un JSON válido. Para YAML hace falta conexión a internet en esta página." };
+    try { spec = yaml.load(t); } catch (e2) { return { ok: false, error: "No es un JSON ni un YAML válido: " + String(e2.message).split("\n")[0] }; }
+  }
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) return { ok: false, error: "El documento no es un objeto OpenAPI." };
+  return { ok: true, spec: spec };
+}
+
+function checkOpenApi(spec) {
+  var errors = [], warnings = [];
+  var err = function (code, text, where) { errors.push({ code: code, text: text, where: where || "" }); };
+  var warn = function (code, text, where) { warnings.push({ code: code, text: text, where: where || "" }); };
+  if (!/^3\./.test(String(spec.openapi || ""))) err("den-openapi-3", 'El documento debe ser OpenAPI 3.x (campo "openapi": "3.0.x" o "3.1.x").');
+  var seen = {}, budget = 200000;
+  (function walk(node) {
+    if (budget-- <= 0 || !node || typeof node !== "object") return;
+    if (typeof node.$ref === "string" && node.$ref.indexOf("#/") !== 0) err("den-no-external-ref", "Solo se permiten referencias locales (#/...): " + node.$ref, "$ref");
+    Object.keys(node).forEach(function (k) { walk(node[k]); });
+  })(spec);
+  var paths = spec.paths && typeof spec.paths === "object" ? spec.paths : {};
+  Object.keys(paths).forEach(function (path) {
+    var segs = path.split("/").slice(1);
+    var bad = segs.slice(0, -1).some(function (s) { return s === ""; }) || segs.some(function (s) { return s === "." || s === ".." || /%2e|%2f|%5c/i.test(s) || s.indexOf("\\") >= 0; });
+    if (bad) err("den-path-traversal", "La ruta " + path + " no debe llevar segmentos . o .., puntos o barras codificados, barras invertidas ni segmentos vacíos.", path);
+    var item = paths[path] || {};
+    HTTP_METHODS.forEach(function (m) {
+      var op = item[m];
+      if (!op || typeof op !== "object") return;
+      var where = m.toUpperCase() + " " + path;
+      if (!op.operationId) err("operation-operationId", "Falta el operationId.", where);
+      else if (seen[op.operationId]) err("operation-operationId-unique", 'El operationId "' + op.operationId + '" está repetido (también en ' + seen[op.operationId] + ").", where);
+      else seen[op.operationId] = where;
+      var codes = op.responses && typeof op.responses === "object" ? Object.keys(op.responses) : [];
+      if (!codes.some(function (c) { return /^[23]/.test(c); })) err("operation-success-response", "La operación no tiene una respuesta de éxito (2xx o 3xx).", where);
+      var params = (Array.isArray(item.parameters) ? item.parameters : []).concat(Array.isArray(op.parameters) ? op.parameters : []);
+      var idInPathOrBody = false;
+      params.forEach(function (p) {
+        if (!p || typeof p !== "object" || typeof p.name !== "string") return;
+        if (p.in === "query" && isIdentifierLike(p.name)) err("den-no-id-in-query", 'El parámetro de consulta "' + p.name + '" parece un identificador: use un parámetro de ruta o el cuerpo de un POST.', where);
+        if (p.in === "path" && isIdentifierLike(p.name)) idInPathOrBody = true;
+      });
+      if (op.requestBody) idInPathOrBody = idInPathOrBody || m === "post";
+      if (idInPathOrBody && op["x-den-data-subject"] === undefined) warn("x-den-data-subject", "Si esta operación trata datos personales, debe declarar x-den-data-subject (dónde está el titular) o none.", where);
+    });
+  });
+  if (!Object.keys(paths).length) err("paths", "El documento no tiene rutas (paths).");
+  return { errors: errors, warnings: warnings };
+}
+</script>
+
+<script id="ui">
+"use strict";
+/* ===== UI: renders with the logic above. Every value from answers, codes or files goes in with textContent. ===== */
+var app = document.getElementById("app");
+var state = { answers: {}, step: 0, view: "form" };
+var yamlLib = function () { return window.jsyaml || null; };
+
+try { var saved = sessionStorage.getItem("den-intake-answers"); if (saved) state.answers = JSON.parse(saved) || {}; } catch (e) { /* no storage */ }
+function persist() { try { sessionStorage.setItem("den-intake-answers", JSON.stringify(state.answers)); } catch (e) { /* no storage */ } }
+
+function el(tag, attrs, children) {
+  var n = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "class") n.className = attrs[k];
+    else if (k.indexOf("on") === 0) n.addEventListener(k.slice(2), attrs[k]);
+    else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+  });
+  (children || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return n;
+}
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function focusHeading() { var h = app.querySelector("h1, h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: false }); } }
+
+function currentModel() { return suggestModel(state.answers); }
+function steps() {
+  var model = currentModel();
+  var visible = visibleQuestions(state.answers, model);
+  return SECTIONS.filter(function (s) { return visible.some(function (q) { return q.section === s[0]; }); });
+}
+
+function renderQuestion(q) {
+  var a = state.answers;
+  if (q.type === "text") {
+    var id = "q-" + q.id;
+    return el("div", { class: "qwrap", style: "margin-bottom:1.25rem" }, [
+      el("label", { class: "field", for: id, text: q.text + (q.required ? " (obligatorio)" : "") }),
+      q.help ? el("p", { class: "help", text: q.help }) : null,
+      el("input", { type: "text", id: id, value: a[q.id] || "", autocomplete: "off", oninput: function (e) { a[q.id] = e.target.value; persist(); } })
+    ]);
+  }
+  var fs = el("fieldset", {}, [el("legend", { text: q.text }), q.help ? el("p", { class: "help", text: q.help }) : null]);
+  q.options.forEach(function (o) {
+    var id = "q-" + q.id + "-" + o[0];
+    var input = el("input", { type: "radio", name: q.id, id: id, value: o[0], checked: a[q.id] === o[0] ? true : false,
+      onchange: function () { a[q.id] = o[0]; persist(); if (q.id === "provide" || q.id === "source" || q.id === "apiKind" || q.id === "consume" || q.id === "os" || q.id === "engine" || q.id === "hasOpenApi") renderForm(true); } });
+    fs.appendChild(el("label", { class: "opt", for: id }, [input, el("span", { text: o[1] })]));
+  });
+  return fs;
+}
+
+function openApiTool() {
+  var status = el("div", { class: "status", role: "status" });
+  var out = el("div", {});
+  var area = el("textarea", { id: "oa-text", "aria-label": "Contenido del OpenAPI", placeholder: "Pegue aquí su OpenAPI (JSON o YAML) o elija un archivo" });
+  function run(text) {
+    clear(out);
+    var parsed = parseSpecText(text, yamlLib());
+    if (!parsed.ok) { status.textContent = parsed.error; state.answers.openapiErrors = undefined; return; }
+    var r = checkOpenApi(parsed.spec);
+    state.answers.openapiErrors = r.errors.length; persist();
+    status.textContent = r.errors.length ? r.errors.length + " problema(s) a corregir y " + r.warnings.length + " aviso(s)." : "Sin problemas en la verificación rápida" + (r.warnings.length ? ", con " + r.warnings.length + " aviso(s)." : ".");
+    function list(items, level, label) {
+      items.slice(0, 50).forEach(function (i) {
+        out.appendChild(el("div", { class: "flag " + level }, [el("b", { text: label }), el("span", { text: (i.where ? i.where + ": " : "") + i.text })]));
+      });
+      if (items.length > 50) out.appendChild(el("p", { class: "help", text: "… y " + (items.length - 50) + " más." }));
+    }
+    list(r.errors, "red", "Corregir"); list(r.warnings, "yellow", "Revisar");
+  }
+  var file = el("input", { type: "file", id: "oa-file", accept: ".json,.yaml,.yml,application/json", "aria-label": "Archivo OpenAPI",
+    onchange: function (e) { var f = e.target.files[0]; if (!f) return; if (f.size > 5000000) { status.textContent = "El archivo es demasiado grande (máximo 5 MB)."; return; } var rd = new FileReader(); rd.onload = function () { area.value = String(rd.result); run(String(rd.result)); }; rd.readAsText(f); } });
+  return el("details", { class: "tool" }, [
+    el("summary", { text: "Verificar mi OpenAPI (opcional)" }),
+    el("p", { class: "help", text: "Se revisa en este navegador: el archivo no se envía a ningún servidor. Es una verificación rápida de las reglas principales; la validación definitiva es la del portal." }),
+    file, area,
+    el("div", { class: "row" }, [el("button", { type: "button", class: "secondary", text: "Verificar", onclick: function () { run(area.value); } })]),
+    status, out
+  ]);
+}
+
+function renderForm(keepScroll) {
+  var all = steps();
+  if (state.step >= all.length) state.step = all.length - 1;
+  var sec = all[state.step];
+  var model = currentModel();
+  var qs = visibleQuestions(state.answers, model).filter(function (q) { return q.section === sec[0]; });
+  clear(app);
+  if (state.step === 0 && !state.started) {
+    app.appendChild(el("h1", { text: "Registro de integración" }));
+    app.appendChild(el("p", { text: "Responda estas preguntas sobre su entidad en unos diez minutos. Al final verá qué modelo de integración le corresponde, qué debe tener listo y qué hacemos nosotros." }));
+    app.appendChild(el("div", { class: "notice", text: "Solo pedimos estados y nombres. No escriba contraseñas, direcciones IP internas ni cadenas de conexión." }));
+    app.appendChild(el("div", { class: "row" }, [el("button", { type: "button", text: "Comenzar", onclick: function () { state.started = true; renderForm(); } })]));
+    return;
+  }
+  app.appendChild(el("p", { class: "progress", text: "Paso " + (state.step + 1) + " de " + all.length }));
+  var bar = el("div", { class: "bar", "aria-hidden": "true" }, [el("span", { style: "width:" + Math.round(((state.step + 1) / all.length) * 100) + "%" })]);
+  app.appendChild(bar);
+  app.appendChild(el("h2", { text: sec[1] }));
+  qs.forEach(function (q) { app.appendChild(renderQuestion(q)); });
+  if (sec[0] === "api" && model === "canal") app.appendChild(openApiTool());
+  var msg = el("div", { class: "status", role: "alert" });
+  var row = el("div", { class: "row" });
+  if (state.step > 0) row.appendChild(el("button", { type: "button", class: "secondary", text: "Atrás", onclick: function () { state.step--; renderForm(); focusHeading(); } }));
+  var last = state.step === all.length - 1;
+  row.appendChild(el("button", { type: "button", text: last ? "Ver mi resultado" : "Siguiente", onclick: function () {
+    if (sec[0] === "entidad" && !String(state.answers.entidad || "").trim()) { msg.textContent = "Escriba el nombre de la entidad para continuar."; return; }
+    if (sec[0] === "rol" && !currentModel()) { msg.textContent = "Responda las preguntas de esta pantalla para continuar."; return; }
+    if (last) { state.view = "result"; renderResult(); focusHeading(); } else { state.step++; renderForm(); focusHeading(); }
+  } }));
+  app.appendChild(row); app.appendChild(msg);
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+
+function flagList(items, level, label) {
+  var box = el("div", {});
+  items.forEach(function (f) { box.appendChild(el("div", { class: "flag " + level }, [el("b", { text: label }), el("span", { text: f.text })])); });
+  return box;
+}
+function bullet(items) { var ul = el("ul", { class: "list" }); items.forEach(function (t) { ul.appendChild(el("li", { text: t })); }); return ul; }
+
+function summaryText(ev) {
+  var a = state.answers;
+  return [a.entidad, "Modelo: " + ev.label, "Alertas rojas: " + ev.red.map(function (f) { return f.id; }).join(", "), "Por confirmar: " + ev.yellow.map(function (f) { return f.id; }).join(", ")].join("\n");
+}
+
+function renderResult() {
+  var ev = evaluate(state.answers);
+  var a = state.answers;
+  clear(app);
+  app.appendChild(el("h1", { text: "Su resultado" }));
+  app.appendChild(el("div", { class: "model" }, [el("h2", { text: ev.label }), el("p", { text: ev.summary })]));
+  if (ev.red.length) { app.appendChild(el("h3", { text: "Lo que bloquea hoy" })); app.appendChild(flagList(ev.red, "red", "Bloquea")); }
+  if (ev.yellow.length) { app.appendChild(el("h3", { text: "Lo que hay que confirmar" })); app.appendChild(flagList(ev.yellow, "yellow", "Confirmar")); }
+  if (!ev.red.length && !ev.yellow.length) app.appendChild(el("div", { class: "flag green" }, [el("b", { text: "Listo" }), el("span", { text: "No encontramos bloqueos con lo que respondió." })]));
+  app.appendChild(el("h3", { text: ev.model === "requiere_trabajo_previo" ? "Lo que falta para poder conectar sus datos" : "Lo que debe tener listo" }));
+  app.appendChild(bullet(ev.requirements));
+  if (ev.extra.length) { app.appendChild(el("h3", { text: "Además, para consultar datos de otras entidades" })); app.appendChild(bullet(ev.extra)); }
+  app.appendChild(el("h3", { text: "Lo que hace el equipo de la red" }));
+  app.appendChild(bullet(ev.weDo));
+
+  var sentAt = new Date().toISOString();
+  var code = encodeAnswers(a, sentAt);
+  app.appendChild(el("h3", { text: "Envíe su respuesta a la mesa técnica" }));
+  app.appendChild(el("p", { text: "Toque Enviar. Si no hay conexión, copie el código y entréguelo a la persona que coordina la jornada." }));
+  var box = el("pre", { class: "code", id: "code-box", tabindex: "0", "aria-label": "Código de respuesta", text: code });
+  var status = el("div", { class: "status", role: "status" });
+  var sendBtn = el("button", { type: "button", text: "Enviar", onclick: function () {
+    sendBtn.disabled = true; status.textContent = "Enviando…";
+    var body = new URLSearchParams({ "form-name": "intake", "bot-field": "", entidad: a.entidad || "", responsable: a.responsable || "", contacto: a.contacto || "",
+      modelo: ev.label, rojas: String(ev.red.length), amarillas: String(ev.yellow.length), resumen: summaryText(ev), codigo: code });
+    fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body.toString() })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); status.textContent = "Enviado. Gracias: la mesa técnica ya tiene su respuesta."; sendBtn.disabled = false; })
+      .catch(function () { status.textContent = "No se pudo enviar desde aquí. Copie el código y entréguelo a la persona que coordina la jornada."; sendBtn.disabled = false; });
+  } });
+  var copyBtn = el("button", { type: "button", class: "secondary", text: "Copiar código", onclick: function () {
+    function fallback() { var r = document.createRange(); r.selectNodeContents(box); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); status.textContent = "Código seleccionado: use Copiar de su teclado."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function () { status.textContent = "Código copiado."; }, fallback); else fallback();
+  } });
+  app.appendChild(box);
+  app.appendChild(el("div", { class: "row" }, [sendBtn, copyBtn, el("button", { type: "button", class: "secondary", text: "Corregir mis respuestas", onclick: function () { state.view = "form"; state.step = 0; renderForm(); focusHeading(); } })]));
+  app.appendChild(status);
+}
+
+/* ===== Operator view (#operador) ===== */
+var rows = [];
+try { rows = JSON.parse(localStorage.getItem("den-intake-rows") || "[]") || []; } catch (e) { rows = []; }
+function saveRows() { try { localStorage.setItem("den-intake-rows", JSON.stringify(rows)); } catch (e) { /* no storage */ } }
+
+function renderOperator() {
+  clear(app);
+  app.appendChild(el("h1", { text: "Vista de operador" }));
+  app.appendChild(el("p", { text: "Pegue aquí los códigos de respuesta que reciba, uno o varios. Si una entidad envía otro, reemplaza el anterior." }));
+  var area = el("textarea", { id: "op-codes", "aria-label": "Códigos de respuesta", placeholder: "DEN1.…~" });
+  var status = el("div", { class: "status", role: "status" });
+  var filter = "todos";
+  var tableBox = el("div", {});
+  function draw() {
+    clear(tableBox);
+    var shown = rows.filter(function (r) { return filter === "todos" || r.model === filter; });
+    if (!rows.length) { tableBox.appendChild(el("p", { class: "muted", text: "Todavía no hay respuestas. Cuando pegue un código aparecerá aquí la entidad, su modelo y sus alertas." })); return; }
+    var table = el("table", {}, [el("thead", {}, [el("tr", {}, ["Entidad", "Modelo", "Bloquea", "Por confirmar", "Recibido"].map(function (h) { return el("th", { scope: "col", text: h }); }))])]);
+    var tb = el("tbody", {});
+    shown.forEach(function (r) {
+      function cell(items, level) {
+        if (!items.length) return el("td", { text: "—" });
+        return el("td", {}, [el("details", {}, [el("summary", { text: items.length + (level === "red" ? " bloqueo(s)" : " por confirmar") })].concat(items.map(function (f) { return el("div", { class: "flag " + level }, [el("span", { text: f.text })]); })))]);
+      }
+      tb.appendChild(el("tr", {}, [
+        el("td", {}, [el("strong", { text: r.entity }), el("div", { class: "muted", text: [r.lead, r.contact].filter(Boolean).join(" · ") })]),
+        el("td", { text: r.label.split(":")[0] }), cell(r.red, "red"), cell(r.yellow, "yellow"),
+        el("td", { text: new Date(r.receivedAt).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }) })
+      ]));
+    });
+    table.appendChild(tb);
+    tableBox.appendChild(el("div", { class: "tablewrap" }, [table]));
+  }
+  var sel = el("select", { id: "op-filter", "aria-label": "Filtrar por modelo", onchange: function (e) { filter = e.target.value; draw(); } },
+    [["todos", "Todos los modelos"], ["completo", "Completo"], ["canal", "Canal"], ["xroad", "X-Road"], ["consumidor", "Solo consumidor"], ["requiere_trabajo_previo", "Requiere trabajo previo"]].map(function (o) { return el("option", { value: o[0], text: o[1] }); }));
+  app.appendChild(area);
+  app.appendChild(el("div", { class: "row" }, [
+    el("button", { type: "button", text: "Agregar", onclick: function () {
+      var r = mergeResponses(rows, area.value);
+      rows = r.rows; saveRows(); draw();
+      status.textContent = r.added + " nueva(s), " + r.updated + " actualizada(s)." + (r.errors.length ? " Problemas: " + r.errors.join(" ") : "");
+      if (!r.errors.length) area.value = "";
+    } }),
+    el("button", { type: "button", class: "secondary", text: "Copiar como CSV", onclick: function () {
+      var q = function (s) { return '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"'; };
+      var csv = [["entidad", "responsable", "contacto", "modelo", "bloqueos", "por_confirmar", "recibido"].join(",")].concat(rows.map(function (r) {
+        return [r.entity, r.lead, r.contact, r.label, r.red.map(function (f) { return f.id; }).join(" "), r.yellow.map(function (f) { return f.id; }).join(" "), r.receivedAt].map(q).join(",");
+      })).join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(csv).then(function () { status.textContent = "CSV copiado."; }, function () { status.textContent = "No se pudo copiar."; }); else status.textContent = "Este navegador no permite copiar.";
+    } }),
+    el("button", { type: "button", class: "secondary", id: "op-clear", text: "Vaciar", onclick: function () {
+      if (!rows.length) return;
+      status.textContent = "¿Seguro? Toque Vaciar de nuevo para borrar todas las filas.";
+      var again = this; again.textContent = "Confirmar vaciar";
+      again.onclick = function () { rows = []; saveRows(); draw(); status.textContent = "Tabla vacía."; again.textContent = "Vaciar"; again.onclick = null; renderOperator(); };
+    } })
+  ]));
+  app.appendChild(status);
+  app.appendChild(el("div", { class: "row" }, [el("label", { for: "op-filter", class: "field", text: "Modelo" }), sel]));
+  app.appendChild(tableBox);
+  app.appendChild(el("p", { class: "help", text: "Las filas se guardan solo en este navegador. Los códigos no están firmados: muestran lo que cada entidad escribió." }));
+  app.appendChild(el("div", { class: "row" }, [el("a", { class: "btn secondary", href: "#", text: "Volver al formulario" })]));
+  draw();
+}
+
+function route() {
+  if (location.hash === "#operador") { renderOperator(); focusHeading(); return; }
+  if (state.view === "result") renderResult(); else renderForm();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" async></script>
+</body>
+</html>

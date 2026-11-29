@@ -4,7 +4,7 @@
 
 **Goal:** One self-contained HTML page where each of ~7 entities declares its integration model and technical situation, sees its requirements and warnings, and returns a response code; an operator view collects the codes.
 
-**Architecture:** A single `docs/bootcamp/intake.html`, vanilla JS, no runtime capability (see the design's Revision). Pure logic (`MODELS`, `evaluate`, `encodeAnswers`, `decodeCode`, `checkOpenApi`) lives in one `<script id="logic">` block that a vitest test loads with `node:vm`; the UI script uses it. Published as an artifact and kept as a file.
+**Architecture:** A single `docs/bootcamp/site/index.html`, vanilla JS, no runtime capability (see the design's Revision). Pure logic (`MODELS`, `evaluate`, `encodeAnswers`, `decodeCode`, `checkOpenApi`) lives in one `<script id="logic">` block that a vitest test loads with `node:vm`; the UI script uses it. Published as an artifact and kept as a file.
 
 **Tech Stack:** HTML, CSS tokens (light/dark), vanilla JS; `js-yaml` 4.1.0 from cdnjs for YAML only (JSON works without it); vitest for the logic.
 
@@ -34,7 +34,7 @@
 ### Task 1: Logic block with its test
 
 **Files:**
-- Create: `docs/bootcamp/intake.html` (only the `<script id="logic">` block so far)
+- Create: `docs/bootcamp/site/index.html` (only the `<script id="logic">` block so far)
 - Create: `scripts/bootcamp-intake.test.mjs`
 
 **Interfaces:**
@@ -51,14 +51,14 @@
   - `decodeCode(encodeAnswers(a)).answers` deep-equals `a`; `decodeCode('  ' + code + '\n')` works; `decodeCode('xyz')` and a code with `v: 2` return `{ok:false}` with a Spanish `error`.
   - Every model's `requirements` mentions the values the design fixes: completo lists `Oracle 11g XE, 21c XE y 23ai`, `SQL Server 2019`, `PostgreSQL 17`, `MySQL 8.4`; canal lists `operationId`; nobody's list mentions an exposed API.
 - [ ] **Step 2: Run** `npx vitest run scripts/bootcamp-intake.test.mjs`. Expected: FAIL (file missing).
-- [ ] **Step 3: Implement the logic block** with the signatures above in `docs/bootcamp/intake.html`. The requirement texts come from the design doc's "Requirements per model" section.
+- [ ] **Step 3: Implement the logic block** with the signatures above in `docs/bootcamp/site/index.html`. The requirement texts come from the design doc's "Requirements per model" section.
 - [ ] **Step 4: Run the test.** Expected: PASS.
 - [ ] **Step 5: Commit** `feat(bootcamp): intake logic and requirements per model`.
 
 ### Task 2: OpenAPI checker logic
 
 **Files:**
-- Modify: `docs/bootcamp/intake.html` (logic block)
+- Modify: `docs/bootcamp/site/index.html` (logic block)
 - Modify: `scripts/bootcamp-intake.test.mjs`
 
 **Interfaces:**
@@ -74,7 +74,7 @@
 ### Task 3: Entity form and result screen
 
 **Files:**
-- Modify: `docs/bootcamp/intake.html` (markup, CSS tokens, UI script)
+- Modify: `docs/bootcamp/site/index.html` (markup, CSS tokens, UI script)
 
 **Interfaces:**
 - Consumes: `QUESTIONS`, `suggestModel`, `evaluate`, `encodeAnswers`, `checkOpenApi`, `parseSpecText`.
@@ -88,7 +88,7 @@
 ### Task 4: Operator view
 
 **Files:**
-- Modify: `docs/bootcamp/intake.html`
+- Modify: `docs/bootcamp/site/index.html`
 - Modify: `scripts/bootcamp-intake.test.mjs`
 
 **Interfaces:**
@@ -106,6 +106,6 @@
 **Files:**
 - Modify: `.prettierignore` (add `docs/bootcamp/*.html`)
 
-- [ ] **Step 1: Publish** `docs/bootcamp/intake.html` as an artifact with no capabilities, icon `form`, and give the link.
+- [ ] **Step 1: Publish** `docs/bootcamp/site/index.html` as an artifact with no capabilities, icon `form`, and give the link.
 - [ ] **Step 2: Tell the user**: open the link in a window with no session to see whether an outsider can use it; the HTML file is the fallback; the operator view is `<link>#operador`.
 - [ ] **Step 3: Commit** `docs(bootcamp): publish the intake page`.
