@@ -27,6 +27,9 @@
 #   sudo ./install.sh demo-users list|disable [--reason "..."] [--yes]
 #                                  # the seed's demo users: disable them (Keycloak and portal,
 #                                  # audited) once your own people have their platform roles
+#   sudo ./install.sh xroad [show|off|set [--url U] [--client C] [--ca FILE]]
+#                                  # the operator's X-Road Security Server as an upstream: URL,
+#                                  # the gateway's client identifier and the server's CA (docs/XROAD-ENVIRONMENT.md)
 #   sudo ./install.sh realms       # the realm files' settings on the existing realms (update
 #                                  # runs it): login flow, policies, 60-minute verification link,
 #                                  # the citizen app's client
@@ -933,6 +936,67 @@ apply_pending_realms() {
   cmd_realms || warn "No pude aplicar la contraseña de los roles críticos en Keycloak. Reintenta: sudo ./install.sh realms"
 }
 
+# X-Road (M4-05): the operator's Security Server as an upstream. Takes the three data the operator
+# gets from its X-Road environment (docs/XROAD-ENVIRONMENT.md §2), keeps the CA PEM in ./xroad/ and
+# recreates the API, which reads them at start. Re-running replaces them.
+cmd_xroad() {
+  require_install
+  local url=$(env_get DEN_XROAD_SECURITY_SERVER_URL) client=$(env_get DEN_XROAD_CLIENT) ca=''
+  local part='[[:alnum:] ._:~-]{1,255}'
+  case ${1:-} in
+    show)
+      if [[ -z $url || -z $client ]]; then info "X-Road no está configurado. Para configurarlo: sudo ./install.sh xroad"; return 0; fi
+      printf '  %-34s %s\n' "Security Server:" "$url" "Cliente X-Road del gateway:" "$client" \
+        "CA del Security Server:" "$(env_get DEN_XROAD_CA_FILE)"
+      [[ -f $(env_get DEN_XROAD_CA_FILE) ]] && openssl x509 -in "$(env_get DEN_XROAD_CA_FILE)" -noout -subject -enddate | sed 's/^/    /'
+      return 0
+      ;;
+    off)
+      env_set DEN_XROAD_SECURITY_SERVER_URL ''; env_set DEN_XROAD_CLIENT ''
+      env_set DEN_XROAD_SECURITY_SERVER_CA ''; env_set DEN_XROAD_CA_FILE ''
+      dc up -d --wait --wait-timeout 300 api
+      warn "X-Road desactivado: las versiones con servicio X-Road quedan sin ruta hasta volver a configurarlo."
+      return 0
+      ;;
+    '' | --*) ;;
+    set) shift ;;
+    *) fail "Uso: sudo ./install.sh xroad [show | off | set [--url <URL>] [--client <instancia/clase/código/subsistema>] [--ca <archivo PEM>]]" ;;
+  esac
+  while (($#)); do
+    case $1 in
+      --url) url=${2:-}; shift 2 ;;
+      --client) client=${2:-}; shift 2 ;;
+      --ca) ca=${2:-}; shift 2 ;;
+      *) fail "Opción desconocida: $1" ;;
+    esac
+  done
+  step "X-Road: Security Server del operador"
+  info "Los tres datos los entrega el operador de X-Road (docs/XROAD-ENVIRONMENT.md §2)."
+  [[ -n $url ]] || ask url "URL del Security Server para clientes (p. ej. https://ss.entidad.gov.xx:8443)"
+  [[ $url =~ ^https://[^/[:space:]]+/?$ ]] || fail "La URL debe ser https://servidor[:puerto], sin ruta."
+  [[ -n $client ]] || ask client "Cliente X-Road del gateway (instancia/clase/código/subsistema, p. ej. CO/GOV/9000000001/DEN-GATEWAY)"
+  [[ $client =~ ^$part/$part/$part/$part$ ]] || fail "El cliente debe tener cuatro partes separadas por /: instancia/clase/código/subsistema."
+  [[ -n $ca ]] || ask ca "Archivo PEM con la CA del certificado TLS interno del Security Server" "$(env_get DEN_XROAD_CA_FILE)"
+  [[ -f $ca ]] || fail "No encuentro el archivo $ca."
+  grep -q 'BEGIN CERTIFICATE' "$ca" || fail "$ca no es un certificado PEM."
+  openssl x509 -in "$ca" -noout >/dev/null 2>&1 || fail "$ca no se puede leer como certificado X.509."
+  info "CA del Security Server:"
+  openssl x509 -in "$ca" -noout -subject -issuer -enddate -fingerprint -sha256 | sed 's/^/    /'
+  openssl x509 -in "$ca" -noout -checkend 0 >/dev/null || warn "Esa CA ya venció."
+  yes_no "¿Es la CA correcta?" s || exit 0
+  mkdir -p "$ROOT/xroad"
+  # Readable by the API's user inside the container; it is a public certificate.
+  [[ $(realpath "$ca") == "$ROOT/xroad/ss-ca.pem" ]] || install -m 644 "$ca" "$ROOT/xroad/ss-ca.pem"
+  env_set DEN_XROAD_SECURITY_SERVER_URL "$(env_quote "${url%/}")"
+  env_set DEN_XROAD_CLIENT "$(env_quote "$client")"
+  env_set DEN_XROAD_CA_FILE "$(env_quote "$ROOT/xroad/ss-ca.pem")"
+  env_set DEN_XROAD_SECURITY_SERVER_CA /etc/den/xroad-ss-ca.pem
+  dc up -d --wait --wait-timeout 300 api
+  ok "X-Road configurado de este lado: $client → ${url%/}"
+  info "Falta, en el portal: registrar el miembro X-Road de cada entidad proveedora (consola del operador)."
+  info "Falta, en el Security Server: registrar el certificado del gateway (CN=$(env_get DEN_GATEWAY_CLIENT_NAME).xroad) como TLS interno del subsistema."
+}
+
 cmd_otp() {
   require_install
   docker run --rm -v "$ROOT:/w:ro" -w /w "$NODE_IMAGE" node scripts/totp.mjs
@@ -1100,6 +1164,7 @@ case ${1:-install} in
   relink-identity) shift; cmd_relink_identity "$@" ;;
   demo-users) shift; cmd_demo_users "$@" ;;
   realms) cmd_realms ;;
+  xroad) shift; cmd_xroad "$@" ;;
   stop) require_install; dc stop ;;
   start)
     require_install; ensure_env_additions; check_example_secrets

@@ -179,6 +179,15 @@ Bit run in every gateway pod, on 127.0.0.1).
 - { name: DEN_TSA_URL, value: {{ required "api.tsa.url: the full URL of the accredited RFC 3161 TSA" .Values.api.tsa.url | quote }} }
 - { name: DEN_TSA_ROOTS_FILE, value: /etc/den/tsa/roots.pem }
 - { name: DEN_TSA_REQUIRE_INDEPENDENT, value: {{ .Values.api.tsa.requireIndependent | quote }} }
+{{- if or .Values.api.xroad.securityServerUrl .Values.api.xroad.client }}
+# The operator's X-Road Security Server (M4-05): both settings, or none. Its CA, if given, is
+# pinned in the den-api-xroad ConfigMap.
+- { name: DEN_XROAD_SECURITY_SERVER_URL, value: {{ required "api.xroad.securityServerUrl: the Security Server's https URL (with api.xroad.client)" .Values.api.xroad.securityServerUrl | quote }} }
+- { name: DEN_XROAD_CLIENT, value: {{ required "api.xroad.client: the gateway's X-Road client, instance/class/code/subsystem (with api.xroad.securityServerUrl)" .Values.api.xroad.client | quote }} }
+{{- if .Values.api.xroad.securityServerCa }}
+- { name: DEN_XROAD_SECURITY_SERVER_CA, value: /etc/den/xroad/ss-ca.pem }
+{{- end }}
+{{- end }}
 {{- range $name, $value := .Values.api.env }}
 - { name: {{ $name }}, value: {{ $value | quote }} }
 {{- end }}

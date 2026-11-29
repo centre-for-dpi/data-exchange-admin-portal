@@ -81,6 +81,15 @@ api:
     url: ''
     trustedRoots: ''
     requireIndependent: true
+  # The operator's X-Road Security Server as an upstream for providers on X-Road (M4-05,
+  # docs/XROAD-ENVIRONMENT.md). Empty: X-Road is off and the portal does not offer it. securityServerUrl
+  # and client go together; securityServerCa is the PEM of the CA of the Security Server's internal
+  # TLS certificate (without it the gateway cannot verify it). If the Security Server is on a private
+  # range, add it to networkPolicy.gatewayExtraEgressCidrs.
+  xroad:
+    securityServerUrl: ''
+    client: ''
+    securityServerCa: ''
   # Non-secret settings (see .env.example); the secrets come from den-api.
   env:
     DEN_MAIL_FROM: no-reply@den.example.org

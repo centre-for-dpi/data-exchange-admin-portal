@@ -76,6 +76,9 @@ spec:
             - { name: documents, mountPath: /var/lib/den/documents }
             - { name: db-ca, mountPath: /var/run/den/db-ca, readOnly: true }
             - { name: tsa-roots, mountPath: /etc/den/tsa, readOnly: true }
+            {{- if .Values.api.xroad.securityServerCa }}
+            - { name: xroad-ca, mountPath: /etc/den/xroad, readOnly: true }
+            {{- end }}
             {{- if .Values.opensearch.enabled }}
             - { name: internal-ca, mountPath: /var/run/den/internal-ca, readOnly: true }
             {{- end }}
@@ -99,7 +102,24 @@ spec:
         # The accredited TSA's trust roots, pinned by configuration (ADR-0032).
         - name: tsa-roots
           configMap: { name: {{ include "den.name" "api-tsa" }} }
+        {{- if .Values.api.xroad.securityServerCa }}
+        # The operator's X-Road Security Server CA (M4-05).
+        - name: xroad-ca
+          configMap: { name: {{ include "den.name" "api-xroad" }} }
+        {{- end }}
 ---
+{{- if .Values.api.xroad.securityServerCa }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "den.name" "api-xroad" }}
+  labels:
+    {{- include "den.labels" $c | nindent 4 }}
+data:
+  ss-ca.pem: |
+    {{- .Values.api.xroad.securityServerCa | nindent 4 }}
+---
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

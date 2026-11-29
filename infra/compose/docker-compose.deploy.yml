@@ -361,6 +361,10 @@ services:
       DEN_TRUST_PROXY:
     volumes:
       - api-documents:/var/lib/den/documents
+      # The operator's X-Road Security Server CA (M4-05). `install.sh xroad` copies the PEM and
+      # sets DEN_XROAD_CA_FILE and DEN_XROAD_SECURITY_SERVER_CA=/etc/den/xroad-ss-ca.pem; without
+      # X-Road the mount is empty and the API does not read it.
+      - ${DEN_XROAD_CA_FILE:-/dev/null}:/etc/den/xroad-ss-ca.pem:ro
       # Only the certificates of the CA (DEN_STEP_CA_ROOT_FILE): the API verifies step-ca's TLS
       # with its root. The keys (secrets/) stay out of this container. Needs Compose >= 2.26.
       - type: volume
