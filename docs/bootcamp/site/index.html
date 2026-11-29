@@ -417,6 +417,13 @@ function mergeResponses(rows, text, now) {
   return { rows: out, added: added, updated: updated, errors: errors };
 }
 
+/* A CSV cell that a spreadsheet will not run as a formula: what an entity typed can start with = + - @. */
+function csvCell(s) {
+  var v = String(s == null ? "" : s);
+  if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+  return '"' + v.replace(/"/g, '""') + '"';
+}
+
 /* ===== OpenAPI quick check: a subset of apps/api/src/apis/lint/openapi-lint.ts ===== */
 var ID_WORDS = ["id", "ids", "uuid", "doc", "num", "nro", "numero", "number"];
 var ID_PREFIXES = ["ident", "document"];
@@ -692,9 +699,8 @@ function renderOperator() {
       if (!r.errors.length) area.value = "";
     } }),
     el("button", { type: "button", class: "secondary", text: "Copiar como CSV", onclick: function () {
-      var q = function (s) { return '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"'; };
       var csv = [["entidad", "responsable", "contacto", "modelo", "bloqueos", "por_confirmar", "recibido"].join(",")].concat(rows.map(function (r) {
-        return [r.entity, r.lead, r.contact, r.label, r.red.map(function (f) { return f.id; }).join(" "), r.yellow.map(function (f) { return f.id; }).join(" "), r.receivedAt].map(q).join(",");
+        return [r.entity, r.lead, r.contact, r.label, r.red.map(function (f) { return f.id; }).join(" "), r.yellow.map(function (f) { return f.id; }).join(" "), r.receivedAt].map(csvCell).join(",");
       })).join("\n");
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(csv).then(function () { status.textContent = "CSV copiado."; }, function () { status.textContent = "No se pudo copiar."; }); else status.textContent = "Este navegador no permite copiar.";
     } }),

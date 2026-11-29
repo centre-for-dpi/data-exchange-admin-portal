@@ -212,6 +212,23 @@ describe('mergeResponses', () => {
   });
 });
 
+describe('csvCell', () => {
+  it('quotes, doubles quotes, and defuses what a spreadsheet would run as a formula', () => {
+    expect(L.csvCell('Ministerio "X"')).toBe('"Ministerio ""X"""');
+    expect(L.csvCell(null)).toBe('""');
+    const evil = [
+      '=HYPERLINK("http://x")',
+      '+1+1',
+      '-2+3',
+      '@SUM(A1)',
+      String.fromCharCode(9) + 'cmd',
+      String.fromCharCode(13) + 'cmd',
+    ];
+    for (const value of evil) expect(L.csvCell(value), value).toMatch(/^"'/);
+    expect(L.csvCell('Salud')).toBe('"Salud"');
+  });
+});
+
 describe('OpenAPI quick check', () => {
   const ok = {
     openapi: '3.0.3',
