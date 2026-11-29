@@ -39,7 +39,7 @@ Characters in any identifier part: letters, digits, space and `. _ - : ~`, 1 to 
 
 ## 5. How it is validated
 
-When rows 1 to 4 are in place, the DEN team runs `scripts/xroad-check.sh` from the gateway's host: it checks that the Security Server answers, that its certificate verifies against row 2, that the gateway's certificate is accepted, and that the test service responds through the gateway. It reports what is missing in the operator's terms.
+When rows 1 to 3 are in place, the DEN team runs `sudo ./install.sh xroad` and then `scripts/xroad-check.sh check` from the gateway's host: it checks that the Security Server answers and that its certificate verifies against row 2, by CA and by name. With row 4, `scripts/xroad-check.sh call <service id>` makes one request as the gateway does and explains the answer in the operator's terms (access denied, unknown service, provider down). The gateway's own certificate is validated last, end to end: a DEN provider API whose service is the test service of row 4 is published in the portal, and submitting it for review makes the portal call it through the gateway and the Security Server. The script prints no content, only metadata.
 
 Two points are confirmed only against a real Security Server and are the purpose of this exercise:
 

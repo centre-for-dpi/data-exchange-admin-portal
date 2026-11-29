@@ -39,7 +39,7 @@ Caracteres de cada parte de un identificador: letras, dígitos, espacio y `. _ -
 
 ## 5. Cómo se valida
 
-Cuando las filas 1 a 4 están listas, el equipo DEN ejecuta `scripts/xroad-check.sh` desde el servidor del gateway: comprueba que el Security Server responde, que su certificado verifica contra la fila 2, que el certificado del gateway es aceptado y que el servicio de prueba responde a través del gateway. Informa lo que falta en términos del operador.
+Cuando las filas 1 a 3 están listas, el equipo DEN ejecuta `sudo ./install.sh xroad` y después `scripts/xroad-check.sh check` desde el servidor del gateway: comprueba que el Security Server responde y que su certificado verifica contra la fila 2, por CA y por nombre. Con la fila 4, `scripts/xroad-check.sh call <identificador del servicio>` hace una petición como la hace el gateway y explica la respuesta en términos del operador (acceso negado, servicio desconocido, proveedor caído). El certificado del gateway se valida al final, de punta a punta: se publica en el portal una API de DEN cuyo servicio es el de prueba de la fila 4, y al enviarla a revisión el portal la llama a través del gateway y del Security Server. El script no imprime contenido, solo metadatos.
 
 Dos puntos solo se confirman contra un Security Server real y son el propósito de este ejercicio:
 
