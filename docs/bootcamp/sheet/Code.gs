@@ -5,7 +5,16 @@
 // text so a name that starts with = + - @ is never read as a formula.
 
 var SHEET_NAME = 'Respuestas';
-var HEADERS = ['recibido', 'entidad', 'responsable', 'contacto', 'modelo', 'bloqueos', 'por_confirmar', 'codigo'];
+var HEADERS = [
+  'recibido',
+  'entidad',
+  'responsable',
+  'contacto',
+  'modelo',
+  'bloqueos',
+  'por_confirmar',
+  'codigo',
+];
 var MAX_ROWS = 500;
 var MAX_CELL = 5000;
 
@@ -14,7 +23,8 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
-    if (!token || !e || !e.parameter || e.parameter.t !== token) return reply_({ ok: false, error: 'token' });
+    if (!token || !e || !e.parameter || e.parameter.t !== token)
+      return reply_({ ok: false, error: 'token' });
     var payload = parse_(e.postData && e.postData.contents);
     if (!payload) return reply_({ ok: false, error: 'payload' });
     var result = upsert_(sheet_(), rowOf_(payload, new Date()));
@@ -36,7 +46,8 @@ function parse_(text) {
   } catch (err) {
     return null;
   }
-  if (!p || typeof p !== 'object' || typeof p.entidad !== 'string' || !p.entidad.trim()) return null;
+  if (!p || typeof p !== 'object' || typeof p.entidad !== 'string' || !p.entidad.trim())
+    return null;
   return p;
 }
 
@@ -57,7 +68,7 @@ function rowOf_(p, now) {
     clean_(p.modelo),
     list_(p.bloqueos),
     list_(p.porConfirmar),
-    clean_(p.codigo)
+    clean_(p.codigo),
   ];
 }
 
@@ -103,5 +114,7 @@ function upsert_(sheet, row) {
 }
 
 function reply_(object) {
-  return ContentService.createTextOutput(JSON.stringify(object)).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(object)).setMimeType(
+    ContentService.MimeType.JSON,
+  );
 }

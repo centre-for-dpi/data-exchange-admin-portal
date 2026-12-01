@@ -24,7 +24,12 @@ describe('install.sh: mail-test', () => {
   });
 
   it('is documented in both languages', () => {
-    for (const file of ['docs/OPERATIONS.md', 'docs/es/OPERATIONS.md', 'docs/INSTALL.md', 'docs/es/INSTALL.md']) {
+    for (const file of [
+      'docs/OPERATIONS.md',
+      'docs/es/OPERATIONS.md',
+      'docs/INSTALL.md',
+      'docs/es/INSTALL.md',
+    ]) {
       expect(readFileSync(join(root, file), 'utf8'), file).toContain('mail-test');
     }
   });
