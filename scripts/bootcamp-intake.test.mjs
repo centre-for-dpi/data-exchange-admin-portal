@@ -73,7 +73,7 @@ describe('evaluate: the traffic light', () => {
       expect(ids(ev.yellow), field).toContain(field);
       expect(ids(ev.red), field).not.toContain(field);
     }
-    const { udp, ...unanswered } = completo;
+    const { udp: _udp, ...unanswered } = completo;
     expect(ids(L.evaluate(unanswered).yellow)).toContain('udp');
     expect(ids(L.evaluate({ ...completo, os: 'solo_windows' }).yellow)).toContain('os');
   });
