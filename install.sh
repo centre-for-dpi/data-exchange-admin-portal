@@ -31,6 +31,9 @@
 #                                  # the operator's X-Road Security Server as an upstream: URL,
 #                                  # the gateway's client identifier and the server's CA (docs/XROAD-ENVIRONMENT.md);
 #                                  # `cert` prints the gateway's certificate for the operator to register
+#   sudo ./install.sh mail-test <address>
+#                                  # sends a test message with the API's SMTP settings and says
+#                                  # whether Keycloak's realm still points at Mailpit (OPERATIONS.md §5.8)
 #   sudo ./install.sh realms       # the realm files' settings on the existing realms (update
 #                                  # runs it): login flow, policies, 60-minute verification link,
 #                                  # the citizen app's client
@@ -1012,6 +1015,51 @@ cmd_xroad() {
   info "Falta, en el Security Server: registrar el certificado del gateway como TLS interno del subsistema. Sácalo con: sudo ./install.sh xroad cert --out gateway-xroad.pem"
 }
 
+# Outgoing mail check (docs/OPERATIONS.md §5.8): one message through the API's DEN_SMTP_URL (what
+# invitations and notifications use) and, apart, what the Keycloak realm is configured to send
+# through (registration and password recovery). The password never reaches the output.
+cmd_mail_test() {
+  require_install
+  local to=${1:-}
+  [[ $to =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] || fail "Uso: ./install.sh mail-test <correo de destino>"
+  info "API: enviando un mensaje de prueba a $to con DEN_SMTP_URL…"
+  local js='
+const nodemailer = require("nodemailer");
+const url = process.env.DEN_SMTP_URL || "smtp://localhost:1025";
+let where = "?";
+try { const u = new URL(url); where = u.protocol + "//" + u.host + (u.username ? " (con usuario)" : " (sin autenticación)"); } catch {}
+console.log("Servidor: " + where + "; remitente: " + (process.env.DEN_MAIL_FROM || "(por defecto)"));
+nodemailer.createTransport(url).sendMail({
+  from: process.env.DEN_MAIL_FROM || "Portal DEN <no-reply@den.example>",
+  to: process.argv[1], subject: "Prueba de correo del Portal DEN",
+  text: "Si lees esto, el SMTP del API funciona.",
+}).then(
+  (r) => { console.log("OK " + r.response); },
+  (e) => { console.log("ERROR " + (e.code || "") + " " + (e.responseCode || "") + " " + e.message); process.exit(1); });
+'
+  local api_ok=true
+  dc exec -T api node -e "$js" "$to" || api_ok=false
+  if [[ -z $(env_get DEN_SMTP_URL) || $(env_get DEN_SMTP_URL) == *mailpit* ]]; then
+    warn "DEN_SMTP_URL apunta a Mailpit: el mensaje quedó en $(env_get DEN_PUBLIC_URL)/mail, no salió del servidor."
+  fi
+  info "Keycloak: servidor de correo del realm den-portal…"
+  local host
+  host=$(dc exec -T keycloak sh -c '
+    /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080/auth --realm master \
+      --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null 2>&1 &&
+    /opt/keycloak/bin/kcadm.sh get realms/den-portal 2>/dev/null' |
+    sed -n '/"smtpServer"/,/}/s/.*"host" *: *"\([^"]*\)".*/\1/p' | head -1) || true
+  if [[ -z $host ]]; then
+    warn "No pude leer el realm. Revisa: sudo ./install.sh logs keycloak"
+  elif [[ $host == mailpit ]]; then
+    warn "El realm sigue enviando por Mailpit: el correo de registro y de recuperación NO sale. Con DEN_KEYCLOAK_SMTP_* en .env: sudo ./install.sh realms"
+  else
+    ok "El realm envía por $host (la prueba real: pide recuperar la contraseña de un usuario)"
+  fi
+  $api_ok || fail "El API no pudo enviar. Causas y errores frecuentes: docs/OPERATIONS.md §5.8"
+  ok "SMTP del API funciona; revisa la bandeja de $to (y el spam)"
+}
+
 cmd_otp() {
   require_install
   docker run --rm -v "$ROOT:/w:ro" -w /w "$NODE_IMAGE" node scripts/totp.mjs
@@ -1179,6 +1227,7 @@ case ${1:-install} in
   relink-identity) shift; cmd_relink_identity "$@" ;;
   demo-users) shift; cmd_demo_users "$@" ;;
   realms) cmd_realms ;;
+  mail-test) shift; cmd_mail_test "$@" ;;
   xroad) shift; cmd_xroad "$@" ;;
   stop) require_install; dc stop ;;
   start)

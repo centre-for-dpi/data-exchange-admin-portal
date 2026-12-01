@@ -356,6 +356,53 @@ The kit is released in its own repository. When it publishes a release, as `plat
 
 The development seed sets v0.2.0 as current only while the portal has no release at all.
 
+### 5.8 Outgoing mail: configure and diagnose
+
+Three components send mail, each with its own settings (`DEPLOYMENT.md §3.9`). A fresh installation sends all of it to Mailpit (`/mail`); nothing leaves the server until `.env` names a real SMTP server.
+
+| Who sends | What | Settings in `.env` |
+| :-- | :-- | :-- |
+| **Keycloak** | Registration verification, password recovery | `DEN_KEYCLOAK_SMTP_*` |
+| **API** | Invitations, notifications, daily anchors to the regulator | `DEN_SMTP_URL`, `DEN_MAIL_FROM` |
+| **Alertmanager** | Operator alerts | `DEN_ALERT_*` |
+
+**Configure** (example: Microsoft 365, port 587 with STARTTLS):
+
+```bash
+DEN_SMTP_URL=smtp://user%40example.com:PASSWORD_URL_ENCODED@smtp.office365.com:587
+DEN_MAIL_FROM="Portal DEN <user@example.com>"
+DEN_KEYCLOAK_SMTP_HOST=smtp.office365.com
+DEN_KEYCLOAK_SMTP_PORT=587
+DEN_KEYCLOAK_SMTP_FROM=user@example.com
+DEN_KEYCLOAK_SMTP_AUTH=true
+DEN_KEYCLOAK_SMTP_USER=user@example.com
+DEN_KEYCLOAK_SMTP_PASSWORD=PASSWORD
+DEN_KEYCLOAK_SMTP_STARTTLS=true
+DEN_KEYCLOAK_SMTP_SSL=false
+```
+
+- In `DEN_SMTP_URL`, URL-encode the user and the password: `@` is `%40`, `/` is `%2F`, `:` is `%3A`, `#` is `%23`. In the Keycloak variables they go as they are. For port 465 use `smtps://` and `DEN_KEYCLOAK_SMTP_SSL=true` with `STARTTLS=false`.
+- Microsoft 365 only accepts the authenticated account as sender: `DEN_MAIL_FROM` and `DEN_KEYCLOAK_SMTP_FROM` must be that address.
+- A change in `.env` needs two steps, because Keycloak imports a realm only once: `dc up -d api` (recreate, not restart) and `sudo ./install.sh realms`, which writes the realm's SMTP server when `DEN_KEYCLOAK_SMTP_HOST` is set. Alerts: `DEN_ALERT_SMTP_SMARTHOST`, `_FROM`, `_USER`, `_PASSWORD`, `_REQUIRE_TLS=true`, `DEN_ALERT_EMAIL_TO`, then `dc up -d alertmanager`.
+
+**Test:** `sudo ./install.sh mail-test <address>` sends one message with the API's settings (it prints the server and the sender, never the password) and reads which server the `den-portal` realm sends through. It warns when either still points at Mailpit. It does not send through Keycloak: for that, ask for a password recovery of a real user.
+
+**"I registered and the verification email did not arrive."** That email is Keycloak's, not the API's. In this order:
+
+1. **Is it in Mailpit?** `<portal>/mail` (`sudo ./install.sh credentials` shows the user). If it is there, the realm still sends to Mailpit: set `DEN_KEYCLOAK_SMTP_*` and run `sudo ./install.sh realms`. `mail-test` reports it too.
+2. **Did Keycloak try and fail?** `dc logs keycloak --since 30m | grep -iE "smtp|mail|EmailException|authentication"`. In the Keycloak console (realm `den-portal` → Events → User events), `SEND_VERIFY_EMAIL` is a send and `SEND_VERIFY_EMAIL_ERROR` a failure. No event at all means the registration never asked for a message: check that the realm has _Verify email_ and _User registration_ on (§5.3).
+3. **Can the server reach the SMTP server?** `dc exec api sh -c 'nc -zv -w 5 <host> 587'`. A firewall that blocks outgoing 587 or 465 is common on cloud providers.
+4. **Did the SMTP server accept it and not deliver it?** Look in the spam folder, and in the provider's message trace (Microsoft 365: Exchange admin center → Mail flow → Message trace).
+5. **For API mail (invitations, notifications):** `dc logs api | grep -iE "mail|smtp"`, and in SQL `SELECT kind, created_at FROM notification WHERE email_sent_at IS NULL ORDER BY created_at DESC LIMIT 20;` (notifications whose email was never sent; an email-only kind, such as an invitation, has no row here, so use the log).
+
+| SMTP error | Cause |
+| :-- | :-- |
+| `535 5.7.139 … SmtpClientAuthentication is disabled` | SMTP AUTH is off for that mailbox in the Microsoft 365 tenant (admin center → Users → Mail → Manage email apps) |
+| `535 5.7.3` / `Authentication unsuccessful` | Wrong password, or the account requires MFA or has Security Defaults: use an app password or ask for an exception |
+| `554 5.2.252 SendAsDenied` | The sender is not the authenticated account |
+| `ETIMEDOUT`, `ECONNREFUSED`, `ENOTFOUND` | Network, firewall or host name |
+| TLS error | STARTTLS and SSL mixed up (587 → STARTTLS; 465 → SSL) |
+
 ## 6. Backups
 
 The `den` and `keycloak` databases are backed up with pgBackRest on the pilot and with Barman Cloud on Kubernetes (ADR-0026). Both let you go back to any instant within the retention period, not just to the last backup.

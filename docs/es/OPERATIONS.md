@@ -356,6 +356,53 @@ El kit se publica en su propio repositorio. Cuando sale un release, como `platfo
 
 El seed de desarrollo deja v0.2.0 como vigente solo mientras el portal no tiene ningún release.
 
+### 5.8 Correo saliente: configurar y diagnosticar
+
+Tres componentes envían correo, cada uno con su propia configuración (`DEPLOYMENT.md §3.9`). Una instalación nueva manda todo a Mailpit (`/mail`); nada sale del servidor hasta que `.env` nombre un servidor SMTP real.
+
+| Quién envía | Qué | Configuración en `.env` |
+| :-- | :-- | :-- |
+| **Keycloak** | Verificación de registro, recuperación de contraseña | `DEN_KEYCLOAK_SMTP_*` |
+| **API** | Invitaciones, notificaciones, anclas diarias al regulador | `DEN_SMTP_URL`, `DEN_MAIL_FROM` |
+| **Alertmanager** | Alertas del operador | `DEN_ALERT_*` |
+
+**Configurar** (ejemplo: Microsoft 365, puerto 587 con STARTTLS):
+
+```bash
+DEN_SMTP_URL=smtp://usuario%40ejemplo.com:CONTRASEÑA_CODIFICADA@smtp.office365.com:587
+DEN_MAIL_FROM="Portal DEN <usuario@ejemplo.com>"
+DEN_KEYCLOAK_SMTP_HOST=smtp.office365.com
+DEN_KEYCLOAK_SMTP_PORT=587
+DEN_KEYCLOAK_SMTP_FROM=usuario@ejemplo.com
+DEN_KEYCLOAK_SMTP_AUTH=true
+DEN_KEYCLOAK_SMTP_USER=usuario@ejemplo.com
+DEN_KEYCLOAK_SMTP_PASSWORD=CONTRASEÑA
+DEN_KEYCLOAK_SMTP_STARTTLS=true
+DEN_KEYCLOAK_SMTP_SSL=false
+```
+
+- En `DEN_SMTP_URL`, codifica el usuario y la contraseña como URL: `@` es `%40`, `/` es `%2F`, `:` es `%3A`, `#` es `%23`. En las variables de Keycloak van tal cual. Para el puerto 465 usa `smtps://` y `DEN_KEYCLOAK_SMTP_SSL=true` con `STARTTLS=false`.
+- Microsoft 365 solo acepta como remitente la cuenta autenticada: `DEN_MAIL_FROM` y `DEN_KEYCLOAK_SMTP_FROM` deben ser esa dirección.
+- Un cambio en `.env` pide dos pasos, porque Keycloak importa un realm una sola vez: `dc up -d api` (recrear, no reiniciar) y `sudo ./install.sh realms`, que escribe el servidor SMTP del realm cuando `DEN_KEYCLOAK_SMTP_HOST` está definida. Alertas: `DEN_ALERT_SMTP_SMARTHOST`, `_FROM`, `_USER`, `_PASSWORD`, `_REQUIRE_TLS=true`, `DEN_ALERT_EMAIL_TO`, y luego `dc up -d alertmanager`.
+
+**Probar:** `sudo ./install.sh mail-test <correo>` envía un mensaje con la configuración del API (imprime el servidor y el remitente, nunca la contraseña) y lee por qué servidor envía el realm `den-portal`. Avisa si alguno sigue apuntando a Mailpit. No envía por Keycloak: para eso, pide la recuperación de contraseña de un usuario real.
+
+**«Me registré y no llegó el correo de verificación».** Ese correo es de Keycloak, no del API. En este orden:
+
+1. **¿Está en Mailpit?** `<portal>/mail` (`sudo ./install.sh credentials` muestra el usuario). Si está ahí, el realm sigue enviando a Mailpit: define `DEN_KEYCLOAK_SMTP_*` y ejecuta `sudo ./install.sh realms`. `mail-test` también lo avisa.
+2. **¿Keycloak lo intentó y falló?** `dc logs keycloak --since 30m | grep -iE "smtp|mail|EmailException|authentication"`. En la consola de Keycloak (realm `den-portal` → Events → User events), `SEND_VERIFY_EMAIL` es un envío y `SEND_VERIFY_EMAIL_ERROR` un fallo. Si no hay ningún evento, el registro nunca pidió un mensaje: revisa que el realm tenga activos _Verify email_ y _User registration_ (§5.3).
+3. **¿El servidor alcanza al SMTP?** `dc exec api sh -c 'nc -zv -w 5 <host> 587'`. Es común que un firewall bloquee el 587 o el 465 de salida en los proveedores de nube.
+4. **¿El SMTP lo aceptó y no lo entregó?** Mira la carpeta de spam y el rastreo de mensajes del proveedor (Microsoft 365: centro de administración de Exchange → Flujo de correo → Seguimiento de mensajes).
+5. **Para correo del API (invitaciones, notificaciones):** `dc logs api | grep -iE "mail|smtp"`, y en SQL `SELECT kind, created_at FROM notification WHERE email_sent_at IS NULL ORDER BY created_at DESC LIMIT 20;` (notificaciones cuyo correo nunca se envió; un tipo que solo va por correo, como una invitación, no tiene fila aquí, así que usa el log).
+
+| Error SMTP | Causa |
+| :-- | :-- |
+| `535 5.7.139 … SmtpClientAuthentication is disabled` | SMTP AUTH está desactivado para ese buzón en el tenant de Microsoft 365 (centro de administración → Usuarios → Correo → Administrar aplicaciones de correo) |
+| `535 5.7.3` / `Authentication unsuccessful` | Contraseña errónea, o la cuenta exige MFA o tiene Security Defaults: usa una contraseña de aplicación o pide una excepción |
+| `554 5.2.252 SendAsDenied` | El remitente no es la cuenta autenticada |
+| `ETIMEDOUT`, `ECONNREFUSED`, `ENOTFOUND` | Red, firewall o nombre del servidor |
+| Error de TLS | STARTTLS y SSL cambiados (587 → STARTTLS; 465 → SSL) |
+
 ## 6. Respaldos
 
 Las bases `den` y `keycloak` se respaldan con pgBackRest en el piloto y con Barman Cloud en Kubernetes (ADR-0026). Las dos permiten volver a cualquier instante de la retención, no solo al último respaldo.

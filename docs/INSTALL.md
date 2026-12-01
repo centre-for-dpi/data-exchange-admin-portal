@@ -143,6 +143,7 @@ The pilot **always** loads the seed: three fictitious entities (the operator, a 
 | `sudo ./install.sh platform-role grant\|revoke <email> <role>` / `list` | Platform roles from the server, for the first administrator and for recovery; the console does it afterwards (`OPERATIONS.md §2.3`) |
 | `sudo ./install.sh relink-identity <email> [--sub <id>] [--new-email <address>] --reason "..."` | Points a portal account at a new Keycloak user or address when the person lost theirs; memberships and roles stay, audited (`OPERATIONS.md §2.3`) |
 | `sudo ./install.sh realms` | Applies the settings of `infra/keycloak/*-realm.json` to the realms Keycloak already imported: login flow, policies, the 60-minute verification link. Idempotent (`OPERATIONS.md §5.3`) |
+| `sudo ./install.sh mail-test <address>` | Sends a test message with the API's SMTP settings and tells whether the Keycloak realm still sends through Mailpit (`OPERATIONS.md §5.8`) |
 | `sudo ./install.sh demo-users list` / `disable` | The demo users' state; `disable` stops them signing in and revokes their platform roles, audited, once the operator's people have theirs (§6) |
 | `sudo ./install.sh stop` / `start` | Stops or starts everything, without losing data |
 
