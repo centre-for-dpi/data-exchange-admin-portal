@@ -31,8 +31,8 @@ async function load(apiId: string) {
       detail: await apiGet(`/catalog/apis/${apiId}`, catalogDetailSchema, { anonymous }),
     };
   } catch (error) {
-    // 401: anonymous visitor without a public catalogue.
-    if (error instanceof ApiError && [400, 401, 404].includes(error.status)) notFound();
+    // 401: anonymous visitor without a public catalogue; 403: signed in but no entity yet.
+    if (error instanceof ApiError && [400, 401, 403, 404].includes(error.status)) notFound();
     throw error;
   }
 }

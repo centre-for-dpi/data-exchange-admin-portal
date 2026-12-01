@@ -415,7 +415,10 @@
       "nodeStatusHint": "Last heartbeat: {date}",
       "sandboxUrl": "Sandbox (sandbox applications, synthetic data)"
     },
-    "signInRequired": "Sign in to see the catalogue of the network APIs."
+    "signInRequired": "Sign in to see the catalogue of the network APIs.",
+    "membersOnly": "The catalogue is for members of an entity. Request your entity's registration or ask its administrator for an invitation.",
+    "requestEntity": "Register my entity",
+    "viewInvitations": "View my invitations"
   },
   "myApps": {
     "noEntity": "You need to belong to an entity to see its applications.",

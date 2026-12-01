@@ -415,7 +415,10 @@
       "nodeStatusHint": "Último heartbeat: {date}",
       "sandboxUrl": "Sandbox (aplicaciones sandbox, datos sintéticos)"
     },
-    "signInRequired": "Inicia sesión para ver el catálogo de APIs de la red."
+    "signInRequired": "Inicia sesión para ver el catálogo de APIs de la red.",
+    "membersOnly": "El catálogo es para miembros de una entidad. Solicita el registro de tu entidad o pide una invitación a su administrador.",
+    "requestEntity": "Registrar mi entidad",
+    "viewInvitations": "Ver mis invitaciones"
   },
   "myApps": {
     "noEntity": "Necesitas pertenecer a una entidad para ver sus aplicaciones.",

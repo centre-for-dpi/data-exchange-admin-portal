@@ -3,7 +3,7 @@ import { CLASSIFICATIONS, catalogEntitiesSchema, catalogPageSchema } from '@den/
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Badge, classificationTone } from '../../../components/ui/badge';
-import { Button } from '../../../components/ui/button';
+import { Button, buttonVariants } from '../../../components/ui/button';
 import { Page, PageHeader } from '../../../components/ui/page';
 import { inputClass } from '../../../components/form/field';
 import { Link } from '../../../i18n/navigation';
@@ -52,6 +52,29 @@ export default async function CatalogPage({ params, searchParams }: PageProps) {
             {t('auth.signIn')}
           </Button>
         </form>
+      </Page>
+    );
+  }
+  // Self-registered users with no entity and no platform role get 403 from the API when the
+  // country has no public catalogue (ADR-0014): explain it instead of failing.
+  if (
+    viewer.authenticated &&
+    !viewer.apiUnavailable &&
+    viewer.memberships.length === 0 &&
+    viewer.platformRoles.length === 0 &&
+    !config.features.publicCatalog
+  ) {
+    return (
+      <Page>
+        <PageHeader title={t('nav.catalog')} description={t('catalog.membersOnly')} />
+        <div className="flex flex-wrap gap-3">
+          <Link href="/entity-requests/new" className={buttonVariants()}>
+            {t('catalog.requestEntity')}
+          </Link>
+          <Link href="/invitations" className={buttonVariants({ variant: 'secondary' })}>
+            {t('catalog.viewInvitations')}
+          </Link>
+        </div>
       </Page>
     );
   }
