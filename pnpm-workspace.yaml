@@ -37,3 +37,7 @@ overrides:
   # GHSA-7589-6fvf-x4pw: ReDoS in Effect's Schema.TemplateLiteral, <= 3.22.0. Stay on 3.x: 4.x breaks prisma's config loader. Only prisma's config
   # loader (@prisma/config) uses it, at build and migration time, never in a request.
   effect: '^3.22.1'
+  # GHSA-ghv9-86vm-4v8m: command injection on Windows in cross-spawn >=7.0.0 <7.1.0, pulled in by ESLint and others.
+  cross-spawn: '^7.1.0'
+  # GHSA-cf2h-pxjq-68xw: quadratic compile time in minimatch >=11.0.0 <=11.0.6, pulled in by @fastify/static (glob) and @nestjs/cli.
+  'minimatch@11': '^11.0.7'
