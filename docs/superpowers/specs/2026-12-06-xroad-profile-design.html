@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEN X-Road Profile</title>
+<meta name="claude:search" content="A bilingual design proposal, in English and Spanish, for an X-Road profile of a governance portal for data exchange between entities. It shows an architecture diagram with two data planes, a gateway and X-Road, governed by one portal, and explains decisions, governance, Security Server hosting modes, risks and open questions. Reads like a technical proposal or an architecture decision record, with a language switch at the top.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design proposal read by technical and governance people
+   IDEA a medicine-box style spec sheet: flat colour blocks, exact tables
+   PICTURE one network map: a portal over two data planes, four paths between them
+   COLOUR white, emerald #00a86b band, pale pink for what is new or pending, black
+   TYPE Schibsted Grotesk 800 for titles, 400/600 for text
+   LAYOUT emerald title band with the conclusion, the map full width beneath, then calm sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0a0a0a,#e8f3ee);--muted:light-dark(#4a4f4c,#a9bdb3);--em:#00a86b;--emInk:light-dark(#007a4e,#3fd39a);--pink:light-dark(#ffd6e0,#3a1822);--rule:light-dark(#d9dedb,#1f3a2e);--lane1:light-dark(#eef8f3,#0a2219);--lane2:light-dark(#fff1f5,#22111a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.top{background:var(--em);color:#04140d}
+.top h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.top p{max-width:68ch;margin:0 0 10px;font-size:17px}
+.status{display:inline-block;background:#04140d;color:#fff;padding:4px 10px;border-radius:4px;font-size:14px;margin-bottom:16px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--emInk);text-decoration:none;font-weight:600;font-size:15px;padding:6px 0}
+nav.scroll a:hover,nav.scroll a:focus-visible{text-decoration:underline}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+h2{font-weight:800;font-size:clamp(24px,2.8vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 8px}
+section{border-top:1px solid var(--rule)}
+p,li{max-width:72ch}
+a{color:var(--emInk)}
+figure{margin:0}
+.diagram{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
+.diagram svg{display:block;width:100%;min-width:780px;height:auto;color:var(--ink)}
+.diagram svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
+figcaption{font-size:15px;color:var(--muted);margin-top:10px;max-width:80ch}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:8px;font-size:14px;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:28px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.key .k2::before{border-top:2px dashed var(--muted)}
+.key .k3::before{border-top:3px solid var(--em)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 4px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:8px 10px;vertical-align:top}
+td:first-child{font-weight:600}
+.pend{background:var(--pink);border-radius:6px;padding:14px 18px;margin:16px 0}
+.pend h3{margin-top:0}
+.pend p{margin:6px 0}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:0;list-style:none}
+.steps li{border:2px solid var(--em);border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
+.steps li.wait{border-style:dashed;border-color:var(--muted)}
+.steps .arr{border:0;padding:0;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px 40px}
+code{font-size:.92em;overflow-wrap:anywhere}
+.tag{font-size:13px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--pink);white-space:nowrap}
+footer{color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;font-weight:600;color:var(--muted)}.stack td:empty{display:none}}
+.langbar{display:flex;justify-content:flex-end;gap:6px;padding:10px max(5vw,16px);background:var(--em)}
+.langbar button{font:600 15px "Schibsted Grotesk",system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:2px solid #04140d;background:transparent;color:#04140d;cursor:pointer}
+.langbar button[aria-pressed=true]{background:#04140d;color:#fff}
+.langbar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.top{padding-top:8px}
+html[lang=en] div[lang=es],html[lang=es] div[lang=en]{display:none}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="langbar" role="group" aria-label="Language / Idioma"><button type="button" data-l="en" lang="en" aria-pressed="true">English</button><button type="button" data-l="es" lang="es" aria-pressed="false">Español</button></div>
+<div lang="en">
+<header class="band top">
+<div class="wrap">
+<span class="status">Proposal · awaiting approval · 2026-12-06</span>
+<h1>One portal, two data planes: an X-Road profile for the DEN Portal</h1>
+<p><strong>Context.</strong> The DEN Portal is the developer portal and governance console of a national data exchange network: providers publish APIs, consumers request access with a declared purpose, data stewards approve, and every change lands in a hash-chained audit log. Today the traffic runs through our own gateway (Apache APISIX + OPA). Colombia already operates X-Road.</p>
+<p><strong>Conclusion.</strong> The portal should govern the network over X-Road too, but as a <strong>second data plane</strong>, not as a replacement for the gateway. Each entity chooses how it connects: through the gateway (node or OAuth credentials) or through X-Road (its own or a shared Security Server). The catalogue, subscriptions, approvals and audit log stay single.</p>
+<p><strong>The ask.</strong> Approve this design and two open points (in pink), then run spike S-6 against AND's X-Road environment before writing the ADRs.</p>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#architecture">Architecture</a>
+<a href="#decisions">Decisions</a>
+<a href="#approaches">Approaches</a>
+<a href="#components">Components</a>
+<a href="#flow">Data flow and privacy</a>
+<a href="#governance">Governance</a>
+<a href="#hosting">Hosting</a>
+<a href="#private">Private entities</a>
+<a href="#config">Configuration</a>
+<a href="#open">Open questions</a>
+<a href="#next">Next steps</a>
+</nav>
+
+<section class="band" id="architecture">
+<div class="wrap">
+<h2>The portal is never in the data path; it only reconciles the two planes</h2>
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 1000 600" role="img" aria-label="The DEN Portal reconciles two data planes. On the gateway plane, the consumer app reaches APISIX with OPA over OAuth and mTLS, which forwards to the provider's node or API. On the X-Road plane, an entity with a Security Server calls the provider's Security Server directly. The operator's Security Server bridges the two planes in both directions. The X-Road authority provides the global configuration.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00a86b"/></marker>
+<marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a948f"/></marker>
+</defs>
+<rect x="0" y="140" width="1000" height="160" fill="var(--lane1)"/>
+<rect x="0" y="320" width="1000" height="200" fill="var(--lane2)"/>
+<text x="14" y="164" font-size="14" font-weight="800" fill="currentColor">Gateway plane</text>
+<text x="14" y="344" font-size="14" font-weight="800" fill="currentColor">X-Road plane</text>
+
+<rect x="330" y="16" width="340" height="84" rx="6" fill="#00a86b"/>
+<text x="500" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="#04140d">DEN Portal</text>
+<text x="500" y="68" text-anchor="middle" font-size="13" fill="#04140d">catalogue · subscriptions · approvals</text>
+<text x="500" y="87" text-anchor="middle" font-size="13" fill="#04140d">audit log · reconcilers</text>
+
+<g fill="var(--bg)" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="192" width="170" height="64" rx="6"/>
+<rect x="415" y="192" width="170" height="64" rx="6"/>
+<rect x="810" y="192" width="170" height="64" rx="6"/>
+<rect x="415" y="372" width="170" height="56" rx="6"/>
+<rect x="20" y="410" width="170" height="64" rx="6"/>
+<rect x="810" y="410" width="170" height="64" rx="6"/>
+<rect x="330" y="540" width="340" height="50" rx="6" stroke-dasharray="4 3"/>
+</g>
+<g fill="currentColor" text-anchor="middle">
+<text x="105" y="219" font-size="14" font-weight="600">Consumer app</text>
+<text x="105" y="239" font-size="12">OAuth credentials</text>
+<text x="500" y="219" font-size="14" font-weight="600">APISIX + OPA</text>
+<text x="500" y="239" font-size="12">operator's gateway</text>
+<text x="895" y="219" font-size="14" font-weight="600">Provider</text>
+<text x="895" y="239" font-size="12">node or API</text>
+<text x="500" y="396" font-size="14" font-weight="600">Operator's SS</text>
+<text x="500" y="415" font-size="12">bridge subsystem</text>
+<text x="105" y="437" font-size="14" font-weight="600">X-Road entity</text>
+<text x="105" y="457" font-size="12">app + own or shared SS</text>
+<text x="895" y="437" font-size="14" font-weight="600">X-Road provider</text>
+<text x="895" y="457" font-size="12">SS + API</text>
+<text x="500" y="561" font-size="13" font-weight="600">X-Road authority (e.g. AND)</text>
+<text x="500" y="579" font-size="12">Central Server · CA/OCSP · TSA</text>
+</g>
+
+<g stroke="currentColor" stroke-width="2" fill="none">
+<line x1="190" y1="224" x2="413" y2="224" marker-end="url(#ar)"/>
+<line x1="585" y1="224" x2="808" y2="224" marker-end="url(#ar)"/>
+<line x1="470" y1="256" x2="470" y2="370" marker-end="url(#ar)"/>
+<polyline points="585,400 700,400 700,442 808,442" marker-end="url(#ar)"/>
+</g>
+<g fill="currentColor" font-size="12">
+<text x="302" y="214" text-anchor="middle">OAuth2 + mTLS</text>
+<text x="697" y="214" text-anchor="middle">tunnel or mTLS</text>
+<text x="462" y="318" text-anchor="end">exists (M4-05)</text>
+<text x="642" y="392" text-anchor="middle">X-Road</text>
+</g>
+
+<g stroke="#00a86b" stroke-width="3" fill="none">
+<polyline points="105,474 105,500 895,500 895,476" marker-end="url(#ag)"/>
+<line x1="190" y1="430" x2="413" y2="410" marker-end="url(#ag)"/>
+<line x1="530" y1="372" x2="530" y2="258" marker-end="url(#ag)"/>
+</g>
+<g fill="var(--emInk)" font-size="12" font-weight="600">
+<text x="700" y="492" text-anchor="middle">native: signature · mTLS · time-stamp</text>
+<text x="300" y="408" text-anchor="middle">inbound bridge (new)</text>
+<text x="538" y="318">new</text>
+</g>
+
+<g stroke="#8a948f" stroke-width="1.5" stroke-dasharray="6 4" fill="none">
+<line x1="500" y1="100" x2="500" y2="190" marker-end="url(#am)"/>
+<polyline points="670,58 992,58 992,442 982,442" marker-end="url(#am)"/>
+<line x1="500" y1="540" x2="500" y2="430" marker-end="url(#am)"/>
+</g>
+<g fill="var(--muted)" font-size="12">
+<text x="510" y="150">routes, OPA, Keycloak</text>
+<text x="830" y="50" text-anchor="middle">X-Road access rights</text>
+<text x="510" y="533">global configuration</text>
+</g>
+</svg>
+</div>
+<div class="key"><span class="k1">traffic that exists today</span><span class="k3">new traffic in this profile</span><span class="k2">control: the portal reconciles, the authority configures</span></div>
+<figcaption>The portal writes desired state (routes and policies on the gateway; access rights on the Security Servers) and never sees traffic. The operator's Security Server bridges the two planes in both directions; its bridge subsystem always runs metadata-only message logging.</figcaption>
+</figure>
+
+<h3>The four paths of a subscription</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Consumer → provider</th><th>How it travels</th><th>Gateway guarantees (limits, analytics, receipts)</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Gateway → gateway</td><td>APISIX + OPA</td><td>Yes</td><td>Exists</td></tr>
+<tr><td>Gateway → X-Road</td><td>The gateway calls as a single X-Road client, the operator's subsystem</td><td>Yes</td><td>Exists (M4-05); tested only against a simulator</td></tr>
+<tr><td>X-Road → X-Road</td><td>Security Server to Security Server; the portal reconciles access rights</td><td>No; evidence is X-Road's own</td><td><span class="tag">new</span> phase 1</td></tr>
+<tr><td>X-Road → gateway</td><td>The operator publishes the gateway as an X-Road service; the gateway maps <code>X-Road-Client</code> to the subscription</td><td>Yes</td><td><span class="tag">new</span> phase 2, only on demand</td></tr>
+</tbody>
+</table>
+</div>
+<p>The portal shows on each subscription which guarantees it has, depending on its path.</p>
+</div>
+</section>
+
+<section class="band" id="decisions">
+<div class="wrap">
+<h2>Decided: purpose lives in the subscription, receipts are optional, no content is ever stored</h2>
+<ol>
+<li><strong>Purpose lives in the subscription.</strong> The consumer declares it when requesting access and the provider's data steward accepts it when approving. It is not checked on every request, so the X-Road plane needs no policy engine.</li>
+<li><strong>Receipts and data-subject transparency (ADR-0015/0016) are optional per deployment</strong>, but must be available to any deployment that requires them.</li>
+<li><strong>No content is stored, in the strict reading:</strong> no request or response bodies, no real path or query string (they carry ID numbers), no data subject or official in clear (keyed pseudonyms only). Reason: privacy, and not building a honeypot.</li>
+<li><strong>Governance roles are separable and configurable.</strong> In Colombia AND will probably hold all three, under MinTIC's supervision, but this differs by country and may change over time.</li>
+<li><strong>Three hosting modes</strong> for each entity's Security Server, chosen at onboarding.</li>
+<li><strong>Both planes run at once in one deployment.</strong> Colombia already operates X-Road and may want to keep the gateway for entities without a Security Server.</li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="approaches">
+<div class="wrap">
+<h2>A and B combined; C kept the pieces we wanted to drop</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Approach</th><th>For</th><th>Against</th><th>Outcome</th></tr></thead>
+<tbody>
+<tr><td>A. Gateway only (today)</td><td>Fine-grained per-request controls; very light for consumers (credentials only)</td><td>~12 operator services; single point of failure; the operator concentrates traffic metadata</td><td>Kept as the gateway plane</td></tr>
+<tr><td>B. Portal over native X-Road</td><td>Few operator pieces; no central point in the data path; native signatures and time-stamps; interoperable with other X-Road networks</td><td>Every entity needs a Security Server (own or hosted); per-request controls are lost; two authorities to coordinate</td><td>New X-Road plane</td></tr>
+<tr><td>C. Thin gateway in front of X-Road</td><td>Keeps per-request controls</td><td>Keeps almost every piece</td><td>Rejected</td></tr>
+</tbody>
+</table>
+</div>
+<p>Running both planes does not make things simpler for the operator, who runs both stacks. What gets simpler is each entity's entry: it picks the path that costs it least.</p>
+</div>
+</section>
+
+<section class="band" id="components">
+<div class="wrap">
+<h2>The X-Road plane drops APISIX, etcd, OPA and OpenSearch; step-ca stays for client certificates</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Component</th><th>Gateway plane</th><th>X-Road plane</th></tr></thead>
+<tbody>
+<tr><td>Web, API, Postgres, pg-boss, audit log</td><td>Yes</td><td>Yes (shared)</td></tr>
+<tr><td>Keycloak</td><td>Portal login + app clients</td><td>Portal login only</td></tr>
+<tr><td>step-ca</td><td>App and node certificates</td><td>Client TLS certificates of hosted subsystems (HTTPS is mandatory on shared servers)</td></tr>
+<tr><td>APISIX, etcd, OPA</td><td>Yes</td><td>No</td></tr>
+<tr><td>Fluent Bit, OpenSearch</td><td>Masked access logs</td><td>No; analytics from X-Road operational monitoring (to verify)</td></tr>
+<tr><td>Prometheus, Alertmanager</td><td>Yes</td><td>Yes (portal, pool, reconciler)</td></tr>
+<tr><td>Pool of shared Security Servers</td><td>—</td><td>Yes, run by the pool owner</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Concept mapping</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Portal</th><th>X-Road</th></tr></thead>
+<tbody>
+<tr><td>Entity</td><td>Member (class + code)</td></tr>
+<tr><td>Consumer application</td><td>Subsystem of the consumer member</td></tr>
+<tr><td>API version (one per major, ADR-0019)</td><td>Service (code + version) of the provider subsystem</td></tr>
+<tr><td>Approved subscription</td><td>Access right of the subsystem to the service, on the provider's Security Server</td></tr>
+<tr><td>Revoked or suspended subscription</td><td>Access right removed</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="flow">
+<div class="wrap">
+<h2>X-Road can already avoid storing content: metadata-only logging by default</h2>
+<div class="two">
+<div>
+<p>Since 7.0.0 the Security Server has three message-logging modes: <strong>full</strong>, <strong>metadata only</strong> (headers, no body) and <strong>disabled</strong>, set per server or per subsystem. The default is full logging in plain text; encryption is switched on by the administrator.</p>
+<p>The trade-off: without full logging a message cannot be verified afterwards and loses its value as evidence. X-Road favours non-repudiation and spreads it across entities; this product favours minimisation.</p>
+</div>
+<div>
+<p><strong>Proposal.</strong> By default, every pool Security Server and the operator's bridge subsystem run <strong>metadata only</strong>. A deployment that needs cryptographic proof of what was exchanged turns on <strong>encrypted</strong> full logging as an explicit decision, and the data stays on each entity's server, never at a central point.</p>
+<p>Without the body, what can be proven is that the exchange happened (chained audit log and optional receipts), not what data travelled.</p>
+</div>
+</div>
+<h3>What the X-Road → X-Road path loses</h3>
+<ul>
+<li>Per-subscription rate limits and our own analytics.</li>
+<li>The data subject read from the body (ADR-0017), because nobody reads the response.</li>
+<li>Per-request purpose checks (no longer required, decision 1).</li>
+<li>Receipts, unless the provider side produces them (see open point 2).</li>
+</ul>
+<p><strong>Identity at the crossings.</strong> From gateway to X-Road, the provider sees the operator, not the real consumer; the consumer travels in headers (<code>X-Road-Issue</code>, <code>X-RID-*</code>). From X-Road to gateway, the gateway trusts that the operator's Security Server authenticated the client: the same confused-deputy risk handled in spike S-5, in the opposite direction.</p>
+</div>
+</section>
+
+<section class="band" id="governance">
+<div class="wrap">
+<h2>Three roles that one, two or three organisations may hold</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Role</th><th>Does</th><th>Colombia (probable)</th><th>Elsewhere</th></tr></thead>
+<tbody>
+<tr><td>X-Road authority</td><td>Approves members and subsystems, defines admitted classes, CA, TSA, global configuration</td><td>AND</td><td>A ministry or a consortium</td></tr>
+<tr><td>Portal operator</td><td>Runs the portal, reviews publications, runs the reconcilers</td><td>AND</td><td>Another body</td></tr>
+<tr><td>Pool owner</td><td>Is the member legally responsible for the shared Security Servers</td><td>AND</td><td>The operator, the authority or a contracted third party</td></tr>
+</tbody>
+</table>
+</div>
+<p>The regulator (MinTIC in Colombia) keeps the regulator role the portal already has.</p>
+<h3>Every external step is <code>auto</code> or <code>manual</code></h3>
+<p><strong><code>auto</code>:</strong> a reconciler calls the other party's API with a credential. <strong><code>manual</code>:</strong> the portal creates a guided pending task for the responsible party, who carries it out outside the portal and confirms it; the confirmation is audited and the state waits. The same mechanism serves entities with their own server, so the portal never holds their management credentials. Only these two levels are built. Pool actions support both; <code>auto</code> applies only when the portal operator is the pool owner.</p>
+<h3>Source of truth and drift</h3>
+<p>The portal holds the desired state; the Security Servers hold the real one. A manual change on a server is drift and raises an alert. On pool servers the reconciler corrects it; on an entity's own server it only reports it, and only if the entity gave the portal an optional <strong>read-only</strong> key. Without that key, state is confirmed through manual tasks.</p>
+</div>
+</section>
+
+<section class="band" id="hosting">
+<div class="wrap">
+<h2>A small or private entity joins without installing anything X-Road</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Mode</th><th>Who runs the Security Server</th><th>For</th><th>Phase</th></tr></thead>
+<tbody>
+<tr><td><code>SHARED</code></td><td>Pool owner, shared server</td><td>Small or private entities getting started</td><td>1</td></tr>
+<tr><td><code>SELF_HOSTED</code></td><td>The entity</td><td>Large entities with a technical team</td><td>1</td></tr>
+<tr><td><code>MANAGED_DEDICATED</code></td><td>Pool owner, one server per entity (Sidecar image)</td><td>Entities that need their own keys or logging mode without running anything</td><td>2 (the value exists from the start)</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Onboarding on a shared server</h3>
+<p>Creating pool servers is infrastructure (Helm or compose), not a portal action. Hosting an entity on one is: add the member as a client, create its subsystems, load its certificates. Onboarding becomes a state machine with external waits:</p>
+<ol class="steps" aria-label="Onboarding states">
+<li>approved</li><li class="arr" aria-hidden="true">→</li>
+<li>hosting</li><li class="arr" aria-hidden="true">→</li>
+<li class="wait">awaiting member registration</li><li class="arr" aria-hidden="true">→</li>
+<li>active</li>
+</ol>
+<p>Steps that may wait on third parties: member registration by the X-Road authority, and certificate issuance by the approved CA (X-Road 7.5 automated part of it; to check with the country's CA). An X-Road identifier does not include the server, so an entity should be able to start shared and move to its own server keeping its identifiers (to verify).</p>
+<h3>Risks of a shared server</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+<tbody>
+<tr><td>The pool owner holds the signing keys, weakening the entity's non-repudiation</td><td>Written agreement; separate key slots or HSM (to verify); <code>MANAGED_DEDICATED</code> for whoever requires it. ADR required before offering it to private entities</td></tr>
+<tr><td>A compromised server exposes all its entities</td><td>Several servers in the pool, a cap on entities per server</td></tr>
+<tr><td>Outage or noisy neighbour</td><td>X-Road load balancing and high availability, quotas</td></tr>
+<tr><td>One logging mode per server (X-Road warns against mixing full and disabled logging)</td><td>One pool per logging profile; metadata only by default</td></tr>
+<tr><td>Legal responsibility of the pool owner</td><td>Hosting contract and SLA, with the text in the country configuration</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="private">
+<div class="wrap">
+<h2>Private entities join as consumers first, after the key-custody ADR</h2>
+<ul>
+<li>The simplest entry: a subsystem hosted on the pool and a client certificate for its application.</li>
+<li>They need a legal basis and probably a data-processing agreement; texts live in the country configuration, and the regulator's approval for sensitive data applies.</li>
+<li>The country configuration limits which data classifications a private entity may request (sensitive denied by default).</li>
+<li>As providers, only after stricter review.</li>
+<li>Exit is defined: their access rights are revoked, they are removed from the server, and the evidence that belongs to them is kept.</li>
+<li>The X-Road authority must accept private members in the instance and their hosting by the pool owner (to confirm with AND).</li>
+</ul>
+<p>First release: public entities on <code>SHARED</code> and <code>SELF_HOSTED</code>. Member classes for private entities are modelled in the configuration from the start.</p>
+</div>
+</section>
+
+<section class="band" id="config">
+<div class="wrap">
+<h2>Nothing country-specific in code: all of it in <code>config/country/&lt;code&gt;.yaml</code></h2>
+<div class="two">
+<div>
+<h3>Country configuration</h3>
+<ul>
+<li>Enabled planes: gateway, X-Road or both.</li>
+<li>Admitted member classes (government, private).</li>
+<li><code>auto</code> or <code>manual</code> level of each external step: member and subsystem registration, certificate issuance, access rights.</li>
+<li>Pool owner and hosting agreement text.</li>
+<li>Default logging mode of the pool, and whether encrypted full logging is allowed.</li>
+<li>Whether receipts and transparency are on.</li>
+<li>Classifications a private entity may request.</li>
+</ul>
+</div>
+<div>
+<h3>Data model (indicative)</h3>
+<ul>
+<li><code>Entity.dataPlane</code> (gateway or X-Road) and <code>Entity.hostingMode</code>; <code>Entity.xroadMember</code> exists since M4-05.</li>
+<li><code>SecurityServerPool</code> / <code>SecurityServer</code>: owner, entity cap, logging profile, management endpoint (only for servers the pool owner runs).</li>
+<li><code>ExternalTask</code>: step, responsible role, state, audited confirmation.</li>
+<li>The application stores its X-Road subsystem code.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="open">
+<div class="wrap">
+<h2>Two open decisions and seven questions for spike S-6</h2>
+<div class="pend">
+<h3>Open 1: what approval controls for <code>SELF_HOSTED</code></h3>
+<p>An entity with its own server can create a service in X-Road without going through the portal. <strong>Proposal:</strong> on <code>SHARED</code>, approval makes the reconciler create the service on the pool, as today. On <code>SELF_HOSTED</code>, the portal imports the service and review controls its listing in the catalogue and the granting of access; an unapproved service exists in X-Road but nobody receives rights to it through the portal. The alternative, making approval a precondition for existing in X-Road, needs an agreement with AND.</p>
+</div>
+<div class="pend">
+<h3>Open 2: receipts on the X-Road → X-Road path</h3>
+<p>Without the gateway, the receipt is produced on the provider side, that is, by the kit (a separate repository). <strong>(a)</strong> This repository defines an API to receive receipts from the kit, a new contract in <code>ARCHITECTURE.md §10</code> with its own ADR; or <strong>(b)</strong> they stay unavailable on that path until the kit supports them. <strong>Proposal:</strong> (a), in a phase after the first release.</p>
+</div>
+<h3>To verify in S-6, against AND's environment</h3>
+<ol>
+<li>Does metadata-only logging store the REST path and query? Can it be avoided?</li>
+<li>Does the management API grant access per REST endpoint, or only per service?</li>
+<li>Which steps of hosting on a shared server can be automated, and which need the authority or the CA?</li>
+<li>Can a client move between Security Servers and keep its identifiers?</li>
+<li>Are the signing keys of hosted members separable (slots, HSM)?</li>
+<li>What does X-Road operational monitoring give for content-free analytics?</li>
+<li>What changes with the X-Road roadmap after 7.8, the last feature release of the 7 series?</li>
+</ol>
+<p><strong>Testing:</strong> X-Road development images (MIT licence, to verify) in compose for integration tests, the S-5 simulator for unit tests, and AND's environment for the pilot.</p>
+</div>
+</section>
+
+<section class="band" id="next">
+<div class="wrap">
+<h2>Next steps</h2>
+<ol>
+<li>Approve this design and the two open points.</li>
+<li>Time-boxed spike S-6 on the seven questions; deliverable <code>docs/spikes/S-6.md</code>.</li>
+<li>ADR "X-Road data plane", with this document's decisions adjusted by S-6.</li>
+<li>ADR on custody of signing keys on shared servers, before offering <code>SHARED</code> to private entities.</li>
+<li>Backlog stories, after both ADRs.</li>
+</ol>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>X-Road sources:
+<a href="https://www.niis.org/blog/2021/9/29/message-logging-in-x-road-7">Message Logging in X-Road 7</a> ·
+<a href="https://docs.x-road.global/DataModels/dm-ml_x-road_message_log_data_model.html">Message Log Data Model</a> ·
+<a href="https://www.niis.org/blog/2018/6/3/x-road-logs-explained-part-2">X-Road Logs Explained, Part 2</a> ·
+<a href="https://kehittajille.suomi.fi/services/data-exchange-layer/support-articles/security-server/sharing-a-security-server-with-another-organisation">Suomi.fi: sharing a Security Server</a> ·
+<a href="https://docs.x-road.global/Manuals/ug-ss_x-road_6_security_server_user_guide.html">Security Server User Guide</a> ·
+<a href="https://www.niis.org/blog/2026/1/16/x-road-780-is-here">X-Road 7.8.0</a>.
+From the repository: spike S-5, <code>docs/XROAD-ENVIRONMENT.md</code>, ADR-0006, ADR-0011.</p>
+</div>
+</footer>
+
+</div>
+<div lang="es">
+
+
+<header class="band top">
+<div class="wrap">
+<span class="status">Propuesta · pendiente de aprobación · 2026-12-06</span>
+<h1>Un portal, dos planos de datos: el perfil X-Road del Portal DEN</h1>
+<p><strong>Conclusión.</strong> Conviene que el Portal DEN gobierne la red sobre X-Road, pero como un <strong>segundo plano de datos</strong> y no como reemplazo del gateway. Cada entidad elige por dónde se conecta: por el gateway (nodo o credenciales OAuth) o por X-Road (Security Server propio o compartido). El catálogo, las suscripciones, las aprobaciones y la bitácora siguen siendo uno solo.</p>
+<p><strong>Lo que se pide.</strong> Aprobar este diseño y dos puntos pendientes (marcados en rosa), y luego ejecutar la spike S-6 contra el entorno X-Road de AND antes de escribir los ADR.</p>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+<a href="#es-arquitectura">Arquitectura</a>
+<a href="#es-decisiones">Decisiones</a>
+<a href="#es-enfoques">Enfoques</a>
+<a href="#es-componentes">Componentes</a>
+<a href="#es-flujo">Flujo y privacidad</a>
+<a href="#es-gobernanza">Gobernanza</a>
+<a href="#es-alojamiento">Alojamiento</a>
+<a href="#es-privadas">Entidades privadas</a>
+<a href="#es-config">Configuración</a>
+<a href="#es-abierto">Preguntas abiertas</a>
+<a href="#es-pasos">Siguientes pasos</a>
+</nav>
+
+<section class="band" id="es-arquitectura">
+<div class="wrap">
+<h2>El portal nunca está en el camino de los datos; solo reconcilia los dos planos</h2>
+<figure>
+<div class="diagram">
+<svg viewBox="0 0 1000 600" role="img" aria-label="El Portal DEN reconcilia dos planos de datos. En el plano gateway, la app consumidora llega por OAuth y mTLS a APISIX con OPA, que reenvía al nodo o API del proveedor. En el plano X-Road, una entidad con Security Server llama directo al Security Server del proveedor. El Security Server del operador une los dos planos en ambos sentidos. La autoridad X-Road provee la configuración global.">
+<defs>
+<marker id="es-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="es-ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00a86b"/></marker>
+<marker id="es-am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a948f"/></marker>
+</defs>
+<rect x="0" y="140" width="1000" height="160" fill="var(--lane1)"/>
+<rect x="0" y="320" width="1000" height="200" fill="var(--lane2)"/>
+<text x="14" y="164" font-size="14" font-weight="800" fill="currentColor">Plano gateway</text>
+<text x="14" y="344" font-size="14" font-weight="800" fill="currentColor">Plano X-Road</text>
+
+<rect x="330" y="16" width="340" height="84" rx="6" fill="#00a86b"/>
+<text x="500" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="#04140d">Portal DEN</text>
+<text x="500" y="68" text-anchor="middle" font-size="13" fill="#04140d">catálogo · suscripciones · aprobaciones</text>
+<text x="500" y="87" text-anchor="middle" font-size="13" fill="#04140d">bitácora · reconciliadores</text>
+
+<g fill="var(--bg)" stroke="currentColor" stroke-width="1.5">
+<rect x="20" y="192" width="170" height="64" rx="6"/>
+<rect x="415" y="192" width="170" height="64" rx="6"/>
+<rect x="810" y="192" width="170" height="64" rx="6"/>
+<rect x="415" y="372" width="170" height="56" rx="6"/>
+<rect x="20" y="410" width="170" height="64" rx="6"/>
+<rect x="810" y="410" width="170" height="64" rx="6"/>
+<rect x="330" y="540" width="340" height="50" rx="6" stroke-dasharray="4 3"/>
+</g>
+<g fill="currentColor" text-anchor="middle">
+<text x="105" y="219" font-size="14" font-weight="600">App consumidora</text>
+<text x="105" y="239" font-size="12">credenciales OAuth</text>
+<text x="500" y="219" font-size="14" font-weight="600">APISIX + OPA</text>
+<text x="500" y="239" font-size="12">gateway del operador</text>
+<text x="895" y="219" font-size="14" font-weight="600">Proveedor</text>
+<text x="895" y="239" font-size="12">nodo o API</text>
+<text x="500" y="396" font-size="14" font-weight="600">SS del operador</text>
+<text x="500" y="415" font-size="12">subsistema puente</text>
+<text x="105" y="437" font-size="14" font-weight="600">Entidad X-Road</text>
+<text x="105" y="457" font-size="12">app + SS propio o compartido</text>
+<text x="895" y="437" font-size="14" font-weight="600">Proveedor X-Road</text>
+<text x="895" y="457" font-size="12">SS + API</text>
+<text x="500" y="561" font-size="13" font-weight="600">Autoridad X-Road (p. ej. AND)</text>
+<text x="500" y="579" font-size="12">Central Server · CA/OCSP · TSA</text>
+</g>
+
+<g stroke="currentColor" stroke-width="2" fill="none">
+<line x1="190" y1="224" x2="413" y2="224" marker-end="url(#es-ar)"/>
+<line x1="585" y1="224" x2="808" y2="224" marker-end="url(#es-ar)"/>
+<line x1="470" y1="256" x2="470" y2="370" marker-end="url(#es-ar)"/>
+<polyline points="585,400 700,400 700,442 808,442" marker-end="url(#es-ar)"/>
+</g>
+<g fill="currentColor" font-size="12">
+<text x="302" y="214" text-anchor="middle">OAuth2 + mTLS</text>
+<text x="697" y="214" text-anchor="middle">túnel o mTLS</text>
+<text x="462" y="318" text-anchor="end">existe (M4-05)</text>
+<text x="642" y="392" text-anchor="middle">X-Road</text>
+</g>
+
+<g stroke="#00a86b" stroke-width="3" fill="none">
+<polyline points="105,474 105,500 895,500 895,476" marker-end="url(#es-ag)"/>
+<line x1="190" y1="430" x2="413" y2="410" marker-end="url(#es-ag)"/>
+<line x1="530" y1="372" x2="530" y2="258" marker-end="url(#es-ag)"/>
+</g>
+<g fill="var(--emInk)" font-size="12" font-weight="600">
+<text x="700" y="492" text-anchor="middle">nativo: firma · mTLS · sello de tiempo</text>
+<text x="300" y="408" text-anchor="middle">puente de entrada (nuevo)</text>
+<text x="538" y="318">nuevo</text>
+</g>
+
+<g stroke="#8a948f" stroke-width="1.5" stroke-dasharray="6 4" fill="none">
+<line x1="500" y1="100" x2="500" y2="190" marker-end="url(#es-am)"/>
+<polyline points="670,58 992,58 992,442 982,442" marker-end="url(#es-am)"/>
+<line x1="500" y1="540" x2="500" y2="430" marker-end="url(#es-am)"/>
+</g>
+<g fill="var(--muted)" font-size="12">
+<text x="510" y="150">rutas, OPA, Keycloak</text>
+<text x="830" y="50" text-anchor="middle">derechos de acceso X-Road</text>
+<text x="510" y="533">configuración global</text>
+</g>
+</svg>
+</div>
+<div class="key"><span class="k1">tráfico que ya existe</span><span class="k3">tráfico nuevo de este perfil</span><span class="k2">control: el portal reconcilia, la autoridad configura</span></div>
+<figcaption>El portal escribe estado deseado (rutas y políticas en el gateway; derechos de acceso en los Security Servers) y nunca ve el tráfico. El Security Server del operador une los dos planos en ambos sentidos; su subsistema puente va siempre en registro solo de metadatos.</figcaption>
+</figure>
+
+<h3>Los cuatro caminos de una suscripción</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Consumidor → proveedor</th><th>Cómo viaja</th><th>Garantías del gateway (límites, analítica, comprobantes)</th><th>Estado</th></tr></thead>
+<tbody>
+<tr><td>Gateway → gateway</td><td>APISIX + OPA</td><td>Sí</td><td>Existe</td></tr>
+<tr><td>Gateway → X-Road</td><td>El gateway llama como un único cliente X-Road, el subsistema del operador</td><td>Sí</td><td>Existe (M4-05); probado solo contra un simulador</td></tr>
+<tr><td>X-Road → X-Road</td><td>De Security Server a Security Server; el portal reconcilia derechos de acceso</td><td>No; la evidencia es la de X-Road</td><td><span class="tag">nuevo</span> fase 1</td></tr>
+<tr><td>X-Road → gateway</td><td>El operador publica el gateway como servicio X-Road; el gateway asocia <code>X-Road-Client</code> a la suscripción</td><td>Sí</td><td><span class="tag">nuevo</span> fase 2, solo si hay demanda</td></tr>
+</tbody>
+</table>
+</div>
+<p>El portal muestra en cada suscripción qué garantías tiene según su camino.</p>
+</div>
+</section>
+
+<section class="band" id="es-decisiones">
+<div class="wrap">
+<h2>Lo decidido: finalidad en la suscripción, comprobantes opcionales y nada de contenido guardado</h2>
+<ol>
+<li><strong>La finalidad vive en la suscripción.</strong> El consumidor la declara al pedir acceso y el responsable de datos del proveedor la acepta al aprobar. No se verifica en cada petición, así que el plano X-Road no necesita un motor de políticas.</li>
+<li><strong>Comprobantes y transparencia para el titular (ADR-0015/0016) son opcionales por despliegue</strong>, pero deben estar disponibles para el despliegue que los requiera.</li>
+<li><strong>No se guarda contenido, en la lectura estricta:</strong> ni cuerpos de petición o respuesta, ni la ruta y la query reales (llevan números de identificación), ni la identidad del titular o del funcionario en claro (solo seudónimos con clave). Motivo: privacidad y no crear un honeypot.</li>
+<li><strong>Los roles de gobierno son separables y configurables.</strong> En Colombia AND probablemente ocupe los tres, bajo supervisión de MinTIC, pero eso cambia por país y puede cambiar con el tiempo.</li>
+<li><strong>Tres modos de alojamiento</strong> del Security Server de cada entidad, elegidos en el alta.</li>
+<li><strong>Los dos planos corren a la vez en un mismo despliegue.</strong> Colombia ya opera X-Road y puede querer mantener el gateway para quien no tiene Security Server.</li>
+</ol>
+</div>
+</section>
+
+<section class="band" id="es-enfoques">
+<div class="wrap">
+<h2>Se eligió combinar A y B; C mantenía las piezas que se querían quitar</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Enfoque</th><th>A favor</th><th>En contra</th><th>Resultado</th></tr></thead>
+<tbody>
+<tr><td>A. Solo gateway (hoy)</td><td>Controles finos por petición; muy liviano para consumidores (solo credenciales)</td><td>~12 servicios del operador; punto único de falla; el operador concentra metadatos</td><td>Se mantiene como plano gateway</td></tr>
+<tr><td>B. Portal sobre X-Road nativo</td><td>Pocas piezas del operador; sin punto central en los datos; firma y sello de tiempo nativos; interoperable con otras redes X-Road</td><td>Toda entidad necesita un Security Server (propio o alojado); se pierden controles por petición; dos autoridades que coordinar</td><td>Nuevo plano X-Road</td></tr>
+<tr><td>C. Gateway delgado delante de X-Road</td><td>Conserva controles por petición</td><td>Conserva casi todas las piezas</td><td>Descartado</td></tr>
+</tbody>
+</table>
+</div>
+<p>Para el operador, correr los dos planos no simplifica: opera ambos stacks. Lo que gana simplicidad es la entrada de cada entidad, que elige el camino que le cueste menos.</p>
+</div>
+</section>
+
+<section class="band" id="es-componentes">
+<div class="wrap">
+<h2>El plano X-Road no usa APISIX, etcd, OPA ni OpenSearch; step-ca sigue para los certificados de cliente</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Componente</th><th>Plano gateway</th><th>Plano X-Road</th></tr></thead>
+<tbody>
+<tr><td>Web, API, Postgres, pg-boss, bitácora</td><td>Sí</td><td>Sí (compartidos)</td></tr>
+<tr><td>Keycloak</td><td>Login del portal + clientes de apps</td><td>Solo login del portal</td></tr>
+<tr><td>step-ca</td><td>Certificados de apps y nodos</td><td>Certificados TLS de cliente de subsistemas alojados (HTTPS es obligatorio en servidores compartidos)</td></tr>
+<tr><td>APISIX, etcd, OPA</td><td>Sí</td><td>No</td></tr>
+<tr><td>Fluent Bit, OpenSearch</td><td>Logs de acceso enmascarados</td><td>No; analítica desde el monitoreo operativo de X-Road (por verificar)</td></tr>
+<tr><td>Prometheus, Alertmanager</td><td>Sí</td><td>Sí (portal, pool, reconciliador)</td></tr>
+<tr><td>Pool de Security Servers compartidos</td><td>—</td><td>Sí, operado por el dueño del pool</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Correspondencia de conceptos</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Portal</th><th>X-Road</th></tr></thead>
+<tbody>
+<tr><td>Entidad</td><td>Miembro (clase + código)</td></tr>
+<tr><td>Aplicación consumidora</td><td>Subsistema del miembro consumidor</td></tr>
+<tr><td>Versión de API (una por mayor, ADR-0019)</td><td>Servicio (código + versión) del subsistema proveedor</td></tr>
+<tr><td>Suscripción aprobada</td><td>Derecho de acceso del subsistema al servicio, en el Security Server del proveedor</td></tr>
+<tr><td>Suscripción revocada o suspendida</td><td>Derecho de acceso retirado</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="es-flujo">
+<div class="wrap">
+<h2>X-Road ya permite no guardar contenido: registro solo de metadatos por defecto</h2>
+<div class="two">
+<div>
+<p>Desde la versión 7.0.0 el Security Server tiene tres modos de registro de mensajes: <strong>completo</strong>, <strong>solo metadatos</strong> (cabeceras, sin cuerpo) y <strong>desactivado</strong>, configurables por servidor o por subsistema. Por defecto el registro es completo y en texto plano; el cifrado lo activa el administrador.</p>
+<p>La contrapartida: sin registro completo el mensaje no se puede verificar después y pierde valor como evidencia. X-Road prioriza el no repudio y lo reparte entre las entidades; este producto prioriza la minimización.</p>
+</div>
+<div>
+<p><strong>Propuesta.</strong> Por defecto, todos los Security Servers del pool y el subsistema puente del operador en <strong>solo metadatos</strong>. Un despliegue que necesite prueba criptográfica de lo intercambiado activa el registro completo <strong>cifrado</strong> como decisión explícita, y los datos quedan en el servidor de cada entidad, nunca en un punto central.</p>
+<p>Sin cuerpo, lo que se prueba es que el intercambio ocurrió (bitácora encadenada y comprobantes opcionales), no qué datos viajaron.</p>
+</div>
+</div>
+<h3>Qué se pierde en el camino X-Road → X-Road</h3>
+<ul>
+<li>Límites por suscripción y analítica propia.</li>
+<li>El titular leído del cuerpo (ADR-0017), porque nadie lee la respuesta.</li>
+<li>La verificación de finalidad por petición (ya no se requiere, decisión 1).</li>
+<li>Los comprobantes, salvo que el lado proveedor los genere (ver punto pendiente 2).</li>
+</ul>
+<p><strong>Identidad en los cruces.</strong> De gateway a X-Road, el proveedor ve al operador y no al consumidor real; el consumidor viaja en cabeceras (<code>X-Road-Issue</code>, <code>X-RID-*</code>). De X-Road a gateway, el gateway confía en que el Security Server del operador autenticó al cliente: es el mismo riesgo de diputado confundido tratado en la spike S-5, en dirección contraria.</p>
+</div>
+</section>
+
+<section class="band" id="es-gobernanza">
+<div class="wrap">
+<h2>Tres roles que pueden recaer en una, dos o tres organizaciones</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Rol</th><th>Qué hace</th><th>Colombia (probable)</th><th>En otros despliegues</th></tr></thead>
+<tbody>
+<tr><td>Autoridad X-Road</td><td>Aprueba miembros y subsistemas, define clases admitidas, CA, TSA, configuración global</td><td>AND</td><td>Un ministerio o un consorcio</td></tr>
+<tr><td>Operador del portal</td><td>Opera el portal, revisa publicaciones, corre los reconciliadores</td><td>AND</td><td>Otra entidad</td></tr>
+<tr><td>Dueño del pool</td><td>Es el miembro legalmente responsable de los Security Servers compartidos</td><td>AND</td><td>El operador, la autoridad o un tercero contratado</td></tr>
+</tbody>
+</table>
+</div>
+<p>El regulador (MinTIC en Colombia) mantiene el rol de regulador que ya existe en el portal.</p>
+<h3>Cada paso externo es <code>auto</code> o <code>manual</code></h3>
+<p><strong><code>auto</code>:</strong> un reconciliador llama a la API de la otra parte con una credencial. <strong><code>manual</code>:</strong> el portal crea una tarea pendiente guiada para el responsable, que la ejecuta fuera del portal y la confirma; la confirmación queda en la bitácora y el estado espera. El mismo mecanismo sirve para entidades con servidor propio, de modo que el portal nunca guarda sus credenciales de gestión. Solo se construyen esos dos niveles. Las acciones sobre el pool también admiten ambos; <code>auto</code> solo aplica cuando el operador del portal es el dueño del pool.</p>
+<h3>Fuente de verdad y deriva</h3>
+<p>El portal tiene el estado deseado; los Security Servers, el real. Un cambio manual en un servidor es deriva y genera una alerta. En servidores del pool el reconciliador la corrige; en servidores propios de una entidad solo la reporta, y solo si la entidad le dio al portal una llave de <strong>solo lectura</strong> (opcional). Sin esa llave, el estado se confirma con tareas manuales.</p>
+</div>
+</section>
+
+<section class="band" id="es-alojamiento">
+<div class="wrap">
+<h2>Una entidad pequeña o privada entra sin instalar nada de X-Road</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Modo</th><th>Quién opera el Security Server</th><th>Para quién</th><th>Fase</th></tr></thead>
+<tbody>
+<tr><td><code>SHARED</code></td><td>Dueño del pool, servidor compartido</td><td>Entidades pequeñas o privadas que empiezan</td><td>1</td></tr>
+<tr><td><code>SELF_HOSTED</code></td><td>La entidad</td><td>Entidades grandes con equipo técnico</td><td>1</td></tr>
+<tr><td><code>MANAGED_DEDICATED</code></td><td>Dueño del pool, un servidor por entidad (imagen Sidecar)</td><td>Quien necesita llaves propias o su propio modo de registro sin operar nada</td><td>2 (el valor existe desde el inicio)</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Alta en un servidor compartido</h3>
+<p>Crear los servidores del pool es infraestructura (Helm o compose), no una acción del portal. Alojar una entidad en uno sí lo es: agregar el miembro como cliente, crear sus subsistemas y cargar sus certificados. El alta pasa a ser una máquina de estados con esperas externas:</p>
+<ol class="steps" aria-label="Estados del alta">
+<li>aprobada</li><li class="arr" aria-hidden="true">→</li>
+<li>alojando</li><li class="arr" aria-hidden="true">→</li>
+<li class="wait">esperando registro del miembro</li><li class="arr" aria-hidden="true">→</li>
+<li>activa</li>
+</ol>
+<p>Pueden esperar a terceros: el registro del miembro por la autoridad X-Road y la emisión de certificados por la CA aprobada (X-Road 7.5 automatizó parte; por verificar con la CA del país). El identificador X-Road no incluye el servidor, así que una entidad debería poder empezar compartida y pasar a servidor propio conservando sus identificadores (por verificar).</p>
+<h3>Riesgos del servidor compartido</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Riesgo</th><th>Mitigación</th></tr></thead>
+<tbody>
+<tr><td>El dueño del pool custodia las llaves de firma; se debilita el no repudio de la entidad</td><td>Acuerdo escrito; ranuras separadas o HSM (por verificar); <code>MANAGED_DEDICATED</code> para quien lo exija. ADR obligatorio antes de ofrecerlo a privados</td></tr>
+<tr><td>Un servidor comprometido expone a todas sus entidades</td><td>Varios servidores en el pool, tope de entidades por servidor</td></tr>
+<tr><td>Caída o vecino ruidoso</td><td>Balanceo y alta disponibilidad de X-Road, cuotas</td></tr>
+<tr><td>Un solo modo de registro por servidor (X-Road advierte no mezclar registro completo y desactivado)</td><td>Un pool por perfil de registro; solo metadatos por defecto</td></tr>
+<tr><td>Responsabilidad legal del dueño del pool</td><td>Contrato de alojamiento y SLA, con el texto en la configuración del país</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="es-privadas">
+<div class="wrap">
+<h2>Las entidades privadas entran primero como consumidoras, después del ADR de custodia de llaves</h2>
+<ul>
+<li>La entrada más simple: un subsistema alojado en el pool y un certificado de cliente para su aplicación.</li>
+<li>Necesitan base legal y probablemente un acuerdo de tratamiento de datos; los textos van en la configuración del país y aplica la aprobación del regulador para datos sensibles.</li>
+<li>La configuración del país limita qué clasificaciones puede pedir un privado (sensibles negadas por defecto).</li>
+<li>Como proveedoras, solo tras una revisión más estricta.</li>
+<li>La salida está definida: se revocan sus derechos, se retira del servidor y se conserva la evidencia que le corresponde.</li>
+<li>La autoridad X-Road debe aceptar miembros privados en la instancia y su alojamiento por el dueño del pool (por confirmar con AND).</li>
+</ul>
+<p>Primera versión: entidades públicas en <code>SHARED</code> y <code>SELF_HOSTED</code>. Las clases de miembro para privados se modelan en la configuración desde el inicio.</p>
+</div>
+</section>
+
+<section class="band" id="es-config">
+<div class="wrap">
+<h2>Nada del país en el código: todo en <code>config/country/&lt;código&gt;.yaml</code></h2>
+<div class="two">
+<div>
+<h3>Configuración del país</h3>
+<ul>
+<li>Planos habilitados: gateway, X-Road o ambos.</li>
+<li>Clases de miembro admitidas (gobierno, privados).</li>
+<li>Nivel <code>auto</code> o <code>manual</code> de cada paso externo: registro de miembros y subsistemas, emisión de certificados, derechos de acceso.</li>
+<li>Dueño del pool y texto del acuerdo de alojamiento.</li>
+<li>Modo de registro por defecto del pool y si se permite registro completo cifrado.</li>
+<li>Si los comprobantes y la transparencia están activos.</li>
+<li>Clasificaciones que puede pedir una entidad privada.</li>
+</ul>
+</div>
+<div>
+<h3>Modelo de datos (orientativo)</h3>
+<ul>
+<li><code>Entity.dataPlane</code> (gateway o X-Road) y <code>Entity.hostingMode</code>; <code>Entity.xroadMember</code> ya existe desde M4-05.</li>
+<li><code>SecurityServerPool</code> / <code>SecurityServer</code>: dueño, tope de entidades, perfil de registro, endpoint de gestión (solo los que opera el dueño del pool).</li>
+<li><code>ExternalTask</code>: paso, rol responsable, estado, confirmación auditada.</li>
+<li>La aplicación guarda su código de subsistema X-Road.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="es-abierto">
+<div class="wrap">
+<h2>Dos decisiones pendientes y siete preguntas para la spike S-6</h2>
+<div class="pend">
+<h3>Pendiente 1: qué controla la aprobación en <code>SELF_HOSTED</code></h3>
+<p>Una entidad con servidor propio puede crear un servicio en X-Road sin pasar por el portal. <strong>Propuesta:</strong> en <code>SHARED</code>, la aprobación hace que el reconciliador cree el servicio en el pool, como hoy. En <code>SELF_HOSTED</code>, el portal importa el servicio y la revisión controla su aparición en el catálogo y la concesión de acceso; un servicio no aprobado existe en X-Road pero nadie recibe derechos sobre él a través del portal. La alternativa, que la aprobación sea condición para existir en X-Road, exige un acuerdo con AND.</p>
+</div>
+<div class="pend">
+<h3>Pendiente 2: comprobantes en el camino X-Road → X-Road</h3>
+<p>Sin gateway, el comprobante lo genera el lado proveedor, es decir, el kit (otro repositorio). <strong>(a)</strong> Este repositorio define una API para recibir comprobantes del kit, con un contrato nuevo en <code>ARCHITECTURE.md §10</code> y su ADR; o <strong>(b)</strong> quedan no disponibles en ese camino hasta que el kit los soporte. <strong>Propuesta:</strong> (a), en una fase posterior a la primera versión.</p>
+</div>
+<h3>Para verificar en S-6, contra el entorno de AND</h3>
+<ol>
+<li>¿El registro solo de metadatos guarda la ruta y la query REST? ¿Se puede evitar?</li>
+<li>¿La API de gestión concede acceso por endpoint REST o solo por servicio?</li>
+<li>¿Qué pasos del alojamiento en un servidor compartido son automatizables y cuáles requieren a la autoridad o a la CA?</li>
+<li>¿Un cliente puede moverse entre Security Servers conservando sus identificadores?</li>
+<li>¿Las llaves de firma de los miembros alojados son separables (ranuras, HSM)?</li>
+<li>¿Qué da el monitoreo operativo de X-Road para analítica sin contenido?</li>
+<li>¿Qué cambia con la hoja de ruta de X-Road después de la 7.8, la última versión con funciones nuevas de la serie 7?</li>
+</ol>
+<p><strong>Pruebas:</strong> imágenes de desarrollo de X-Road (licencia MIT, a verificar) en compose para integración, el simulador de S-5 para unitarias y el entorno de AND para el piloto.</p>
+</div>
+</section>
+
+<section class="band" id="es-pasos">
+<div class="wrap">
+<h2>Siguientes pasos</h2>
+<ol>
+<li>Aprobar este diseño y los dos puntos pendientes.</li>
+<li>Spike S-6 con tiempo acotado sobre las siete preguntas; entregable <code>docs/spikes/S-6.md</code>.</li>
+<li>ADR "Plano de datos X-Road", con las decisiones de este documento ajustadas por S-6.</li>
+<li>ADR sobre custodia de llaves de firma en servidores compartidos, antes de ofrecer <code>SHARED</code> a privados.</li>
+<li>Historias del backlog, después de los dos ADR.</li>
+</ol>
+</div>
+</section>
+
+<footer class="band">
+<div class="wrap">
+<p>Fuentes sobre X-Road:
+<a href="https://www.niis.org/blog/2021/9/29/message-logging-in-x-road-7">Message Logging in X-Road 7</a> ·
+<a href="https://docs.x-road.global/DataModels/dm-ml_x-road_message_log_data_model.html">Message Log Data Model</a> ·
+<a href="https://www.niis.org/blog/2018/6/3/x-road-logs-explained-part-2">X-Road Logs Explained, Part 2</a> ·
+<a href="https://kehittajille.suomi.fi/services/data-exchange-layer/support-articles/security-server/sharing-a-security-server-with-another-organisation">Suomi.fi: compartir un Security Server</a> ·
+<a href="https://docs.x-road.global/Manuals/ug-ss_x-road_6_security_server_user_guide.html">Security Server User Guide</a> ·
+<a href="https://www.niis.org/blog/2026/1/16/x-road-780-is-here">X-Road 7.8.0</a>.
+Del repositorio: spike S-5, <code>docs/XROAD-ENVIRONMENT.md</code>, ADR-0006, ADR-0011.</p>
+</div>
+</footer>
+
+
+</div>
+<script>{
+const root=document.documentElement;
+const btns=[...document.querySelectorAll('.langbar button')];
+const set=(l,save)=>{root.lang=l;document.title=l==='es'?'Perfil X-Road DEN':'DEN X-Road Profile';for(const b of btns)b.setAttribute('aria-pressed',String(b.dataset.l===l));if(save){try{localStorage.setItem('den-xroad-lang',l)}catch(e){}}};
+for(const b of btns)b.addEventListener('click',()=>set(b.dataset.l,true));
+let l='en';try{l=localStorage.getItem('den-xroad-lang')||'en'}catch(e){}
+if(location.hash.startsWith('#es-'))l='es';
+set(l,false);
+}</script>
+</body>
+</html>
