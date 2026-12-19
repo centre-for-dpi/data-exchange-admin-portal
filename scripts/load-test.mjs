@@ -14,6 +14,9 @@
 //                        credentials to FILE (mode 600) and stop. --rate sets its limit.
 //   --target FILE        on the generator: skip the preparation, run k6 with FILE's application
 //                        against DEN_GATEWAY_PUBLIC_URL and measure in DEN_PROMETHEUS_PUBLIC_URL.
+//   --node-id UUID       the provider's service behind an enrolled node of salud (a kit node, or
+//                        infra/mock-node on another machine), as in production, instead of the
+//                        development stand-in next to the gateway (DEN_DEV_NODES).
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,6 +38,7 @@ const { values: args } = parseArgs({
     seed: { type: 'boolean', default: false },
     'save-target': { type: 'string' },
     target: { type: 'string' },
+    'node-id': { type: 'string' },
   },
 });
 const RATE = Number(args.rate);
@@ -136,6 +140,7 @@ function prepare() {
     purpose: 'Prueba de carga del gateway (M6-03).',
     // Room for the test: twice the rate.
     rateLimitPerMinute: RATE * 60 * 2,
+    nodeId: args['node-id'],
     log,
   });
 }

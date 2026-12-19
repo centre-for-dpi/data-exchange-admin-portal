@@ -294,9 +294,16 @@ export const TEST_PERSON = '1000000001';
  * An application that calls a published API through the gateway, as in docs/DEMO.md: pedro
  * publishes an API of salud (its test service), ana approves it, carlos creates the application
  * with its certificate (with mTLS) and asks for access, lucia approves it. Returns once a call goes
- * through. Load and resilience tests (M6-03, M6-04).
+ * through. Load and resilience tests (M6-03, M6-04). With `nodeId`, the version is served by that
+ * enrolled node of salud instead of the development stand-in (DEN_DEV_NODES).
  */
-export async function callingApplication({ slug, purpose, rateLimitPerMinute, log = () => {} }) {
+export async function callingApplication({
+  slug,
+  purpose,
+  rateLimitPerMinute,
+  nodeId,
+  log = () => {},
+}) {
   const pedro = await as('pedro.publicador');
   const salud = pedro.entity('salud');
   const api = await pedro.call('POST', `/entities/${salud}/apis`, {
@@ -312,7 +319,7 @@ export async function callingApplication({ slug, purpose, rateLimitPerMinute, lo
   const version = await pedro.call('POST', `/entities/${salud}/apis/${api.id}/versions`, {
     version: '1.0',
     openapi: readFileSync(resolve(root, 'infra/mock-providers/salud/openapi.yaml'), 'utf8'),
-    upstream: { type: 'node', servicePath: '/salud' },
+    upstream: { type: 'node', servicePath: '/salud', ...(nodeId ? { nodeId } : {}) },
     allowedPurposes: ['eligibility_check'],
     exposedFields: [{ name: 'regimen', personal: true, sensitive: false }],
   });
